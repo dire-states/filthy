@@ -1,0 +1,1700 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>filthy</title>
+<style>
+:root {
+  --bg: #f6f6f3; --panel: #ffffff; --line: #e2e1dc; --text: #1d1d1b; --muted: #77766f;
+  --accent: #0b6bcb; --accent-bg: #e6f0fb; --sel: #fff4d6; --ok: #1f7a3d; --bad: #b42318; --warn: #a15c00;
+  --chip: #efeee9; --mono: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121211; --panel: #1b1b1a; --line: #2e2e2b; --text: #e9e8e3; --muted: #94938b;
+    --accent: #6cb0ff; --accent-bg: #16283d; --sel: #33290f; --ok: #5ccf86; --bad: #ff7b6e; --warn: #f0b35a;
+    --chip: #262624;
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--text); font: 13px/1.45 var(--sans); display: flex; flex-direction: column; }
+a, .link { color: var(--accent); text-decoration: none; cursor: pointer; }
+a:hover, .link:hover { text-decoration: underline; }
+.mono, code, td.num, .addr, .cid { font-family: var(--mono); font-size: 12px; }
+.muted { color: var(--muted); }
+.ok { color: var(--ok); } .bad { color: var(--bad); } .warn { color: var(--warn); }
+button, input, select { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; }
+button { cursor: pointer; } button:hover { border-color: var(--accent); }
+button.on { background: var(--accent-bg); border-color: var(--accent); }
+input:focus, select:focus { outline: 2px solid var(--accent-bg); border-color: var(--accent); }
+
+header { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
+header h1 { font-size: 15px; margin: 0; letter-spacing: .02em; }
+header .net { display: flex; gap: 14px; align-items: center; font-family: var(--mono); font-size: 12px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; }
+.dot.live { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 25%, transparent); }
+.dot.err { background: var(--bad); }
+header .spacer { flex: 1; }
+#custom { width: 300px; display: none; }
+
+main { flex: 1; display: grid; grid-template-columns: minmax(250px, 300px) minmax(0, 1.15fr) minmax(0, 1fr); min-height: 0; }
+.col { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
+.col:last-child { border-right: 0; }
+.colhead { padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--panel); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.colhead h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 auto 0 0; }
+.colbody { overflow: auto; flex: 1; min-height: 0; }
+.pad { padding: 10px 12px; }
+.tabs { display: none; }
+
+/* chain list */
+.ts { padding: 6px 12px; border-bottom: 1px solid var(--line); cursor: pointer; display: grid; grid-template-columns: auto 1fr auto; gap: 2px 10px; }
+.ts:hover { background: var(--accent-bg); }
+.ts.sel { background: var(--sel); }
+.ts .h { font-family: var(--mono); font-weight: 600; }
+.ts .meta { grid-column: 1 / -1; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ts.new { animation: flash 1.2s ease-out; }
+@keyframes flash { from { background: var(--accent-bg); } }
+.gap { padding: 2px 12px; font-size: 11px; color: var(--muted); border-bottom: 1px dashed var(--line); background: repeating-linear-gradient(45deg, transparent 0 6px, var(--chip) 6px 7px); }
+
+/* generic */
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; margin: 10px 12px; }
+.card > h3 { font-size: 12px; margin: 0; padding: 7px 10px; border-bottom: 1px solid var(--line); display: flex; gap: 8px; align-items: center; }
+.card > h3 .r { margin-left: auto; font-weight: normal; }
+.card > .in { padding: 8px 10px; }
+dl.kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 12px; margin: 0; }
+dl.kv dt { color: var(--muted); }
+dl.kv dd { margin: 0; overflow-wrap: anywhere; }
+table { border-collapse: collapse; width: 100%; }
+th { text-align: left; font-weight: 500; color: var(--muted); font-size: 11px; padding: 4px 6px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); }
+td { padding: 3px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+tr.click { cursor: pointer; } tr.click:hover td { background: var(--accent-bg); } tr.sel td { background: var(--sel); }
+.chip { display: inline-block; padding: 0 6px; border-radius: 10px; background: var(--chip); font-size: 11px; }
+.note { margin: 10px 12px; padding: 8px 10px; border-radius: 6px; background: var(--chip); color: var(--muted); }
+.note.err { color: var(--bad); }
+.empty { padding: 24px 12px; color: var(--muted); text-align: center; }
+.crumbs { padding: 8px 12px; display: flex; gap: 6px; align-items: center; border-bottom: 1px solid var(--line); font-size: 12px; }
+.scrollx { overflow-x: auto; }
+.quick { display: flex; flex-wrap: wrap; gap: 4px; }
+.quick .chip { cursor: pointer; } .quick .chip:hover { background: var(--accent-bg); color: var(--accent); }
+.dls { display: grid; grid-template-columns: repeat(24, 1fr); gap: 2px; }
+.dls span { height: 14px; border-radius: 2px; background: var(--chip); }
+.dls span.p { background: var(--ok); } .dls span.cur { outline: 2px solid var(--accent); }
+.spin::after { content: "…"; animation: blink 1s infinite; } @keyframes blink { 50% { opacity: .2; } }
+
+/* json tree */
+.tree { font-family: var(--mono); font-size: 12px; line-height: 1.5; }
+.tree details { margin-left: 14px; } .tree > details { margin-left: 0; }
+.tree summary { cursor: pointer; list-style: none; } .tree summary::-webkit-details-marker { display: none; }
+.tree summary::before { content: "▸ "; color: var(--muted); } .tree details[open] > summary::before { content: "▾ "; }
+.tree .row { margin-left: 14px; overflow-wrap: anywhere; }
+.tree .k { color: var(--muted); } .tree .s { color: var(--warn); } .tree .n { color: var(--ok); } .tree .b { color: var(--accent); }
+.tree .fil { color: var(--muted); font-family: var(--sans); font-size: 11px; margin-left: 6px; }
+pre.hex { white-space: pre-wrap; word-break: break-all; margin: 0; font-size: 11px; max-height: 160px; overflow: auto; }
+
+@media (max-width: 900px) {
+  main { grid-template-columns: 1fr; }
+  .col { display: none; border-right: 0; } .col.act { display: flex; }
+  .tabs { display: flex; gap: 4px; padding: 6px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  .tabs button { flex: 1; }
+  header { padding: 8px 16px; } #custom { width: 100%; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>filthy</h1>
+  <select id="ep" title="Lotus endpoint"></select>
+  <input id="custom" placeholder="https://host/rpc/v1" spellcheck="false">
+  <div class="net"><span id="live" class="dot" title="polling"></span><span id="netname">—</span><span id="nv"></span><span id="headh"></span></div>
+  <span class="spacer"></span>
+  <span id="status" class="muted"></span>
+</header>
+<nav class="tabs" id="tabs">
+  <button data-col="c1" class="on">Chain</button><button data-col="c2">Tipset</button><button data-col="c3">Actor</button>
+</nav>
+<main>
+  <section class="col act" id="c1">
+    <div class="colhead"><h2>Chain</h2>
+      <input id="jump" placeholder="height" size="9" inputmode="numeric" class="mono">
+      <button id="pause" title="pause live updates">pause</button>
+    </div>
+    <div class="colbody" id="chain"></div>
+  </section>
+  <section class="col" id="c2">
+    <div class="colhead"><h2>Tipset / messages</h2>
+      <input id="msgsearch" placeholder="message CID" size="22" class="mono" spellcheck="false">
+      <button id="mpool">mempool</button>
+    </div>
+    <div class="colbody" id="tipset"><div class="empty">Pick a tipset on the left.</div></div>
+  </section>
+  <section class="col" id="c3">
+    <div class="colhead"><h2>Actor</h2>
+      <input id="addr" placeholder="f0… f1… f4… 0x…" size="22" class="mono" spellcheck="false">
+      <button id="atts" title="read state at the selected tipset instead of the head">at tipset</button>
+    </div>
+    <div class="colbody" id="actor"></div>
+  </section>
+</main>
+
+<script>
+"use strict";
+
+/* ---------------------------------------------------------------- pure helpers (no DOM) */
+
+// BLAKE2b-512 (RFC 7693), BigInt-based: only used for a few hundred short strings at load.
+const B2_IV = [0x6a09e667f3bcc908n, 0xbb67ae8584caa73bn, 0x3c6ef372fe94f82bn, 0xa54ff53a5f1d36f1n,
+  0x510e527fade682d1n, 0x9b05688c2b3e6c1fn, 0x1f83d9abfb41bd6bn, 0x5be0cd19137e2179n];
+const B2_SIGMA = [
+  [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],[14,10,4,8,9,15,13,6,1,12,0,2,11,7,5,3],
+  [11,8,12,0,5,2,15,13,10,14,3,6,7,1,9,4],[7,9,3,1,13,12,11,14,2,6,5,10,4,0,15,8],
+  [9,0,5,7,2,4,10,15,14,1,11,12,6,8,3,13],[2,12,6,10,0,11,8,3,4,13,7,5,15,14,1,9],
+  [12,5,1,15,14,13,4,10,0,7,6,3,9,2,8,11],[13,11,7,14,12,1,3,9,5,0,15,4,8,6,2,10],
+  [6,15,14,9,11,3,0,8,12,2,13,7,1,4,10,5],[10,2,8,4,7,6,1,5,15,11,9,14,3,12,13,0]];
+function blake2b(bytes, outLen = 64) {
+  const M = (1n << 64n) - 1n;
+  const rotr = (x, n) => ((x >> n) | (x << (64n - n))) & M;
+  const h = B2_IV.slice();
+  h[0] ^= 0x01010000n ^ BigInt(outLen);
+  const blocks = Math.max(1, Math.ceil(bytes.length / 128));
+  for (let bi = 0; bi < blocks; bi++) {
+    const last = bi === blocks - 1;
+    const blk = new Uint8Array(128);
+    blk.set(bytes.subarray(bi * 128, bi * 128 + 128));
+    const t = BigInt(last ? bytes.length : (bi + 1) * 128);
+    const m = [];
+    for (let i = 0; i < 16; i++) {
+      let w = 0n;
+      for (let j = 7; j >= 0; j--) w = (w << 8n) | BigInt(blk[i * 8 + j]);
+      m.push(w);
+    }
+    const v = [...h, ...B2_IV];
+    v[12] ^= t;
+    if (last) v[14] ^= M;
+    const G = (a, b, c, d, x, y) => {
+      v[a] = (v[a] + v[b] + x) & M; v[d] = rotr(v[d] ^ v[a], 32n);
+      v[c] = (v[c] + v[d]) & M;     v[b] = rotr(v[b] ^ v[c], 24n);
+      v[a] = (v[a] + v[b] + y) & M; v[d] = rotr(v[d] ^ v[a], 16n);
+      v[c] = (v[c] + v[d]) & M;     v[b] = rotr(v[b] ^ v[c], 63n);
+    };
+    for (let r = 0; r < 12; r++) {
+      const s = B2_SIGMA[r % 10];
+      G(0, 4, 8, 12, m[s[0]], m[s[1]]); G(1, 5, 9, 13, m[s[2]], m[s[3]]);
+      G(2, 6, 10, 14, m[s[4]], m[s[5]]); G(3, 7, 11, 15, m[s[6]], m[s[7]]);
+      G(0, 5, 10, 15, m[s[8]], m[s[9]]); G(1, 6, 11, 12, m[s[10]], m[s[11]]);
+      G(2, 7, 8, 13, m[s[12]], m[s[13]]); G(3, 4, 9, 14, m[s[14]], m[s[15]]);
+    }
+    for (let i = 0; i < 8; i++) h[i] ^= v[i] ^ v[i + 8];
+  }
+  const out = new Uint8Array(64);
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) out[i * 8 + j] = Number((h[i] >> BigInt(8 * j)) & 0xffn);
+  return out.slice(0, outLen);
+}
+
+// Address checksums use BLAKE2b with a 4-byte output.
+const blake2b512 = bytes => blake2b(bytes, 64);
+
+/* BEGIN SCHEMAS (generated by tools/schemagen, do not edit) */
+// actors v19 (network versions [29]), go-state-types v0.20.0-dev
+const SCHEMA = {
+meta: {"actorsVersion":19,"networkVersions":[29],"source":"go-state-types v0.20.0-dev"},
+state: {"account":"account.State","cron":"cron.State","datacap":"datacap.State","evm":"evm.State","init":"init.State","multisig":"multisig.State","paymentchannel":"paych.State","reward":"reward.State","storagemarket":"market.State","storageminer":"miner.State","storagepower":"power.State","system":"system.State","verifiedregistry":"verifreg.State"},
+methods: {
+  "account": {"1":["Constructor","address","empty"],"2":["PubkeyAddress","empty","address"],"2643134072":["AuthenticateMessage","account.AuthenticateMessageParams","bool"]},
+  "cron": {"1":["Constructor","cron.ConstructorParams","empty"],"2":["EpochTick","empty","empty"]},
+  "datacap": {"1":["Constructor","address","empty"],"114981429":["TotalSupply","empty","bigint"],"116935346":["Mint","datacap.MintParams","datacap.MintReturn"],"1434719642":["Burn","datacap.BurnParams","datacap.BurnReturn"],"1529376545":["DecreaseAllowance","datacap.DecreaseAllowanceParams","bigint"],"1777121560":["IncreaseAllowance","datacap.IncreaseAllowanceParams","bigint"],"2061153854":["Symbol","empty","string"],"2624896501":["Destroy","datacap.DestroyParams","datacap.BurnReturn"],"2765635761":["RevokeAllowance","datacap.RevokeAllowanceParams","bigint"],"2979674018":["BurnFrom","datacap.BurnFromParams","datacap.BurnFromReturn"],"3261979605":["Balance","address","bigint"],"3621052141":["TransferFrom","datacap.TransferFromParams","datacap.TransferFromReturn"],"3936767397":["Granularity","empty","int"],"4205072950":["Allowance","datacap.GetAllowanceParams","bigint"],"48890204":["Name","empty","string"],"80475954":["Transfer","datacap.TransferParams","datacap.TransferReturn"]},
+  "eam": {"1":["Constructor","empty","empty"],"2":["Create","eam.CreateParams","eam.CreateReturn"],"3":["Create2","eam.Create2Params","eam.Create2Return"],"4":["CreateExternal","bytes","eam.CreateExternalReturn"]},
+  "ethaccount": {"1":["Constructor","empty","empty"]},
+  "evm": {"1":["Constructor","evm.ConstructorParams","empty"],"2":["Resurrect","evm.ConstructorParams","empty"],"3":["GetBytecode","empty",["opt","cid"]],"3844450837":["InvokeContract","bytes","bytes"],"4":["GetBytecodeHash","empty","bytes"],"5":["GetStorageAt","evm.GetStorageAtParams","bytes"],"6":["InvokeContractDelegate","evm.DelegateCallParams","bytes"]},
+  "init": {"1":["Constructor","init.ConstructorParams","empty"],"2":["Exec","init.ExecParams","init.ExecReturn"],"3":["Exec4","init.Exec4Params","init.ExecReturn"]},
+  "multisig": {"1":["Constructor","multisig.ConstructorParams","empty"],"1289044053":["Approve","multisig.TxnIDParams","multisig.ApproveReturn"],"1696838335":["Propose","multisig.ProposeParams","multisig.ProposeReturn"],"1999470977":["LockBalance","multisig.LockBalanceParams","empty"],"2":["Propose","multisig.ProposeParams","multisig.ProposeReturn"],"21182899":["RemoveSigner","multisig.RemoveSignerParams","empty"],"3":["Approve","multisig.TxnIDParams","multisig.ApproveReturn"],"3028530033":["AddSigner","multisig.AddSignerParams","empty"],"3365893656":["Cancel","multisig.TxnIDParams","empty"],"3375931653":["ChangeNumApprovalsThreshold","multisig.ChangeNumApprovalsThresholdParams","empty"],"3726118371":["UniversalReceiverHook","bytes","empty"],"3968117037":["SwapSigner","multisig.SwapSignerParams","empty"],"4":["Cancel","multisig.TxnIDParams","empty"],"5":["AddSigner","multisig.AddSignerParams","empty"],"6":["RemoveSigner","multisig.RemoveSignerParams","empty"],"7":["SwapSigner","multisig.SwapSignerParams","empty"],"8":["ChangeNumApprovalsThreshold","multisig.ChangeNumApprovalsThresholdParams","empty"],"9":["LockBalance","multisig.LockBalanceParams","empty"]},
+  "paymentchannel": {"1":["Constructor","paych.ConstructorParams","empty"],"2":["UpdateChannelState","paych.UpdateChannelStateParams","empty"],"3":["Settle","empty","empty"],"4":["Collect","empty","empty"]},
+  "placeholder": {},
+  "reward": {"1":["Constructor","bigint","empty"],"1623858416":["RemoveStream","reward.RemoveStreamParams","empty"],"187585191":["CancelPending","reward.CancelPendingParams","empty"],"2":["AwardBlockReward","reward.AwardBlockRewardParams","empty"],"2414422607":["SetShares","reward.SetSharesParams","empty"],"3":["ThisEpochReward","empty","reward.ThisEpochRewardReturn"],"3068846150":["ReplaceAddress","reward.ReplaceAddressParams","uint"],"3362570548":["SetWeightRecords","reward.SetWeightRecordsParams","empty"],"386660827":["RegisterStream","reward.RegisterStreamParams","empty"],"3872725033":["SetDistribution","reward.SetDistributionParams","empty"],"3951753085":["StepWeightRecords","reward.StepWeightRecordsParams","empty"],"4":["UpdateNetworkKPI","bigint","empty"],"4045527845":["Claim","reward.ClaimParams","reward.ClaimReturn"]},
+  "storagemarket": {"1":["Constructor","empty","empty"],"1157985802":["GetDealDataCommitment","int","market.GetDealDataCommitmentReturn"],"128053329":["GetDealClient","int","int"],"163777312":["GetDealTerm","int","market.GetDealTermReturn"],"1900091594":["SettleDealPayments","bitfield","market.SettleDealPaymentsReturn"],"2":["AddBalance","address","empty"],"200567895":["GetDealClientCollateral","int","bigint"],"2034386435":["SectorContentChanged",["list","miner.SectorChanges"],["list",["list","bool"]]],"2236929350":["PublishStorageDeals","market.PublishStorageDealsParams","market.PublishStorageDealsReturn"],"2280458852":["WithdrawBalance","market.WithdrawBalanceParams","bigint"],"2567238399":["GetDealActivation","int","market.GetDealActivationReturn"],"2611213344":["GetDealSector","int","uint"],"2627389465":["GetDealVerified","int","bool"],"2986712137":["GetDealProviderCollateral","int","bigint"],"3":["WithdrawBalance","market.WithdrawBalanceParams","bigint"],"4":["PublishStorageDeals","market.PublishStorageDealsParams","market.PublishStorageDealsReturn"],"4287162428":["GetDealTotalPrice","int","bigint"],"46363526":["GetDealLabel","int","label"],"5":["VerifyDealsForActivation","market.VerifyDealsForActivationParams","market.VerifyDealsForActivationReturn"],"6":["BatchActivateDeals","market.BatchActivateDealsParams","empty"],"7":["OnMinerSectorsTerminate","market.OnMinerSectorsTerminateParams","empty"],"726108461":["GetBalance","address","market.GetBalanceReturn"],"8":["ComputeDataCommitment","any","any"],"822473126":["AddBalance","address","empty"],"9":["CronTick","empty","empty"],"935081690":["GetDealProvider","int","int"]},
+  "storageminer": {"1":["Constructor","power.MinerConstructorParams","empty"],"10":["DeclareFaults","miner.DeclareFaultsParams","empty"],"1010589339":["ChangeOwnerAddress","address","empty"],"1063480576":["ChangeMultiaddrs","miner.ChangeMultiaddrsParams","empty"],"11":["DeclareFaultsRecovered","miner.DeclareFaultsRecoveredParams","empty"],"12":["OnDeferredCronEvent","miner.DeferredCronEventParams","empty"],"1236548004":["ChangePeerID","miner.ChangePeerIDParams","empty"],"13":["CheckSectorProven","miner.CheckSectorProvenParams","empty"],"1321604665":["GenerateSectorLocation","miner.GenerateSectorLocationParams","miner.GenerateSectorLocationReturn"],"1332909407":["GetMultiaddrs","empty","miner.GetMultiAddrsReturn"],"14":["ApplyRewards","miner.ApplyRewardParams","empty"],"15":["ReportConsensusFault","miner.ReportConsensusFaultParams","empty"],"1570634796":["ChangeBeneficiary","miner.ChangeBeneficiaryParams","empty"],"16":["WithdrawBalance","miner.WithdrawBalanceParams","bigint"],"17":["InternalSectorSetupForPreseal","miner.InternalSectorSetupForPresealParams","empty"],"1726876304":["GetVestingFunds","empty","miner.VestingFunds"],"18":["ChangeMultiaddrs","miner.ChangeMultiaddrsParams","empty"],"19":["CompactPartitions","miner.CompactPartitionsParams","empty"],"2":["ControlAddresses","empty","miner.GetControlAddressesReturn"],"20":["CompactSectorNumbers","miner.CompactSectorNumbersParams","empty"],"21":["ConfirmChangeWorkerAddress","empty","empty"],"22":["RepayDebt","empty","empty"],"2280458852":["WithdrawBalance","miner.WithdrawBalanceParams","bigint"],"23":["ChangeOwnerAddress","address","empty"],"2354970453":["ConfirmChangeWorkerAddress","empty","empty"],"24":["DisputeWindowedPoSt","miner.DisputeWindowedPoStParams","empty"],"25":["PreCommitSectorBatch","miner.PreCommitSectorBatchParams","empty"],"26":["ProveCommitAggregate","miner.ProveCommitAggregateParams","empty"],"27":["ProveReplicaUpdates","miner.ProveReplicaUpdatesParams","bitfield"],"28":["PreCommitSectorBatch2","miner.PreCommitSectorBatchParams2","empty"],"2812875329":["GetPeerID","empty","miner.GetPeerIDReturn"],"29":["ProveReplicaUpdates2","miner.ProveReplicaUpdatesParams2","bitfield"],"3":["ChangeWorkerAddress","miner.ChangeWorkerAddressParams","empty"],"30":["ChangeBeneficiary","miner.ChangeBeneficiaryParams","empty"],"3010055991":["GetNominalSectorExpiration","uint","int"],"3092458564":["ValidateSectorStatus","miner.ValidateSectorStatusParams","bool"],"31":["GetBeneficiary","empty","miner.GetBeneficiaryReturn"],"3180523767":["InitialPledge","empty","bigint"],"32":["ExtendSectorExpiration2","miner.ExtendSectorExpiration2Params","empty"],"3275365574":["GetOwner","empty","miner.GetOwnerReturn"],"3302309124":["ChangeWorkerAddress","miner.ChangeWorkerAddressParams","empty"],"34":["ProveCommitSectors3","miner.ProveCommitSectors3Params","batch.BatchReturn"],"348244887":["IsControllingAddress","address","bool"],"35":["ProveReplicaUpdates3","miner.ProveReplicaUpdates3Params","batch.BatchReturn"],"36":["ProveCommitSectorsNI","miner.ProveCommitSectorsNIParams","empty"],"3665352697":["RepayDebt","empty","empty"],"37":["UpgradeSectorQuality","miner.UpgradeSectorQualityParams","empty"],"3858292296":["GetSectorSize","empty","uint"],"4":["ChangePeerID","miner.ChangePeerIDParams","empty"],"4026106874":["GetAvailableBalance","empty","bigint"],"4127382196":["MaxTerminationFee","miner.MaxTerminationFeeParams","bigint"],"4158972569":["GetBeneficiary","empty","miner.GetBeneficiaryReturn"],"5":["SubmitWindowedPoSt","miner.SubmitWindowedPoStParams","empty"],"6":["PreCommitSector","miner.PreCommitSectorParams","empty"],"7":["ProveCommitSector","miner.ProveCommitSectorParams","empty"],"8":["ExtendSectorExpiration","miner.ExtendSectorExpirationParams","empty"],"9":["TerminateSectors","miner.TerminateSectorsParams","miner.TerminateSectorsReturn"]},
+  "storagepower": {"1":["Constructor","empty","empty"],"1173380165":["CreateMiner","power.CreateMinerParams","power.CreateMinerReturn"],"196739875":["MinerConsensusCount","empty","int"],"1987646258":["MinerCount","empty","int"],"2":["CreateMiner","power.CreateMinerParams","power.CreateMinerReturn"],"3":["UpdateClaimedPower","power.UpdateClaimedPowerParams","empty"],"3753401894":["MinerRawPower","int","power.MinerRawPowerReturn"],"4":["EnrollCronEvent","power.EnrollCronEventParams","empty"],"5":["CronTick","empty","empty"],"6":["UpdatePledgeTotal","bigint","empty"],"7":["OnConsensusFault","any","any"],"8":["SubmitPoRepForBulkVerify","proof.SealVerifyInfo","empty"],"9":["CurrentTotalPower","empty","power.CurrentTotalPowerReturn"],"931722534":["NetworkRawPower","empty","bigint"]},
+  "system": {"1":["Constructor","empty","empty"]},
+  "verifiedregistry": {"1":["Constructor","address","empty"],"10":["GetClaims","verifreg.GetClaimsParams","verifreg.GetClaimsReturn"],"11":["ExtendClaimTerms","verifreg.ExtendClaimTermsParams","verifreg.ExtendClaimTermsReturn"],"12":["RemoveExpiredClaims","verifreg.RemoveExpiredClaimsParams","verifreg.RemoveExpiredClaimsReturn"],"1752273514":["ExtendClaimTerms","verifreg.ExtendClaimTermsParams","verifreg.ExtendClaimTermsReturn"],"2":["AddVerifier","verifreg.AddVerifierParams","empty"],"2199871187":["GetClaims","verifreg.GetClaimsParams","verifreg.GetClaimsReturn"],"2421068268":["RemoveExpiredAllocations","verifreg.RemoveExpiredAllocationsParams","verifreg.RemoveExpiredAllocationsReturn"],"2873373899":["RemoveExpiredClaims","verifreg.RemoveExpiredClaimsParams","verifreg.RemoveExpiredClaimsReturn"],"3":["RemoveVerifier","address","empty"],"3726118371":["UniversalReceiverHook","verifreg.UniversalReceiverParams","verifreg.AllocationsResponse"],"3916220144":["AddVerifiedClient","verifreg.AddVerifiedClientParams","empty"],"4":["AddVerifiedClient","verifreg.AddVerifiedClientParams","empty"],"5":["UseBytes","any","any"],"6":["RestoreBytes","any","any"],"7":["RemoveVerifiedClientDataCap","verifreg.RemoveDataCapParams","verifreg.RemoveDataCapReturn"],"8":["RemoveExpiredAllocations","verifreg.RemoveExpiredAllocationsParams","verifreg.RemoveExpiredAllocationsReturn"],"9":["ClaimAllocations","verifreg.ClaimAllocationsParams","verifreg.ClaimAllocationsReturn"]},
+},
+hints: {
+  "datacap.TokenState.Allowances": {"k":"hamt","key":"actorid","v":{"k":"hamt","key":"actorid","v":"bigint","unit":"datacap"}},
+  "datacap.TokenState.Balances": {"k":"hamt","key":"actorid","v":"bigint","unit":"datacap"},
+  "evm.State.Bytecode": {"k":"raw"},
+  "init.State.AddressMap": {"k":"hamt","key":"addr","v":"uint"},
+  "market.State.DealOpsByEpoch": {"k":"hamt","key":"uint","v":{"k":"hamt","key":"uint","v":"empty"}},
+  "market.State.EscrowTable": {"k":"hamt","key":"addr","v":"bigint","unit":"fil"},
+  "market.State.LockedTable": {"k":"hamt","key":"addr","v":"bigint","unit":"fil"},
+  "market.State.PendingProposals": {"k":"hamt","key":"cid","v":"empty"},
+  "market.State.Proposals": {"k":"amt","v":"market.DealProposal"},
+  "market.State.ProviderSectors": {"k":"hamt","key":"actorid","v":{"k":"hamt","key":"uint","v":["list","uint"]}},
+  "market.State.States": {"k":"amt","v":"market.DealState"},
+  "miner.Deadline.ExpirationsEpochs": {"k":"amt","v":"bitfield"},
+  "miner.Deadline.OptimisticPoStSubmissions": {"k":"amt","v":"miner.WindowedPoSt"},
+  "miner.Deadline.OptimisticPoStSubmissionsSnapshot": {"k":"amt","v":"miner.WindowedPoSt"},
+  "miner.Deadline.Partitions": {"k":"amt","v":"miner.Partition"},
+  "miner.Deadline.PartitionsSnapshot": {"k":"amt","v":"miner.Partition"},
+  "miner.Deadline.SectorsSnapshot": {"k":"amt","v":"miner.SectorOnChainInfo"},
+  "miner.Deadlines.Due": {"k":"obj","v":"miner.Deadline"},
+  "miner.Partition.EarlyTerminated": {"k":"amt","v":"bitfield"},
+  "miner.Partition.ExpirationsEpochs": {"k":"amt","v":"miner.ExpirationSet"},
+  "miner.State.AllocatedSectors": {"k":"bitfield"},
+  "miner.State.Deadlines": {"k":"obj","v":"miner.Deadlines"},
+  "miner.State.Info": {"k":"obj","v":"miner.MinerInfo"},
+  "miner.State.PreCommittedSectors": {"k":"hamt","key":"uint","v":"miner.SectorPreCommitOnChainInfo"},
+  "miner.State.PreCommittedSectorsCleanUp": {"k":"amt","v":"bitfield"},
+  "miner.State.Sectors": {"k":"amt","v":"miner.SectorOnChainInfo"},
+  "miner.VestingFunds.Tail": {"k":"obj","v":"miner.VestingFundsTail"},
+  "multisig.State.PendingTxns": {"k":"hamt","key":"int","v":"multisig.Transaction"},
+  "paych.State.LaneStates": {"k":"amt","v":"paych.LaneState"},
+  "power.State.Claims": {"k":"hamt","key":"addr","v":"power.Claim"},
+  "power.State.CronEventQueue": {"k":"hamt","key":"int","v":{"k":"amt","v":"power.CronEvent"}},
+  "system.State.BuiltinActors": {"k":"manifest"},
+  "verifreg.State.Allocations": {"k":"hamt","key":"actorid","v":{"k":"hamt","key":"uint","v":"verifreg.Allocation"}},
+  "verifreg.State.Claims": {"k":"hamt","key":"actorid","v":{"k":"hamt","key":"uint","v":"verifreg.Claim"}},
+  "verifreg.State.RemoveDataCapProposalIDs": {"k":"hamt","key":"addrpair","v":"verifreg.RmDcProposalID"},
+  "verifreg.State.Verifiers": {"k":"hamt","key":"addr","v":"bigint","unit":"bytes"},
+},
+types: {
+  "abi.SectorID": {"e":"t","f":[["Miner","uint"],["Number","uint"]]},
+  "account.AuthenticateMessageParams": {"e":"t","f":[["Signature","bytes"],["Message","bytes"]]},
+  "account.State": {"e":"t","f":[["Address","address"]]},
+  "batch.BatchReturn": {"e":"t","f":[["SuccessCount","uint"],["FailCodes",["list","batch.FailCode"]]]},
+  "batch.FailCode": {"e":"t","f":[["Idx","uint"],["Code","int"]]},
+  "cron.ConstructorParams": {"e":"t","f":[["Entries",["list","cron.Entry"]]]},
+  "cron.Entry": {"e":"t","f":[["Receiver","address"],["MethodNum","uint"]]},
+  "cron.State": {"e":"t","f":[["Entries",["list","cron.Entry"]]]},
+  "datacap.BurnFromParams": {"e":"t","f":[["Owner","address"],["Amount","bigint"]]},
+  "datacap.BurnFromReturn": {"e":"t","f":[["Balance","bigint"],["Allowance","bigint"]]},
+  "datacap.BurnParams": {"e":"t","f":[["Amount","bigint"]]},
+  "datacap.BurnReturn": {"e":"t","f":[["Balance","bigint"]]},
+  "datacap.DecreaseAllowanceParams": {"e":"t","f":[["Operator","address"],["Decrease","bigint"]]},
+  "datacap.DestroyParams": {"e":"t","f":[["Owner","address"],["Amount","bigint"]]},
+  "datacap.GetAllowanceParams": {"e":"t","f":[["Owner","address"],["Operator","address"]]},
+  "datacap.IncreaseAllowanceParams": {"e":"t","f":[["Operator","address"],["Increase","bigint"]]},
+  "datacap.MintParams": {"e":"t","f":[["To","address"],["Amount","bigint"],["Operators",["list","address"]]]},
+  "datacap.MintReturn": {"e":"t","f":[["Balance","bigint"],["Supply","bigint"],["RecipientData","bytes"]]},
+  "datacap.RevokeAllowanceParams": {"e":"t","f":[["Operator","address"]]},
+  "datacap.State": {"e":"t","f":[["Governor","address"],["Token","datacap.TokenState"]]},
+  "datacap.TokenState": {"e":"t","f":[["Supply","bigint"],["Balances","cid"],["Allowances","cid"],["HamtBitWidth","uint"]]},
+  "datacap.TransferFromParams": {"e":"t","f":[["From","address"],["To","address"],["Amount","bigint"],["OperatorData","bytes"]]},
+  "datacap.TransferFromReturn": {"e":"t","f":[["FromBalance","bigint"],["ToBalance","bigint"],["Allowance","bigint"],["RecipientData","bytes"]]},
+  "datacap.TransferParams": {"e":"t","f":[["To","address"],["Amount","bigint"],["OperatorData","bytes"]]},
+  "datacap.TransferReturn": {"e":"t","f":[["FromBalance","bigint"],["ToBalance","bigint"],["RecipientData","bytes"]]},
+  "eam.Create2Params": {"e":"t","f":[["Initcode","bytes"],["Salt","bytes"]]},
+  "eam.Create2Return": {"e":"t","f":[["ActorID","uint"],["RobustAddress",["opt","address"]],["EthAddress","bytes"]]},
+  "eam.CreateExternalReturn": {"e":"t","f":[["ActorID","uint"],["RobustAddress",["opt","address"]],["EthAddress","bytes"]]},
+  "eam.CreateParams": {"e":"t","f":[["Initcode","bytes"],["Nonce","uint"]]},
+  "eam.CreateReturn": {"e":"t","f":[["ActorID","uint"],["RobustAddress",["opt","address"]],["EthAddress","bytes"]]},
+  "evm.ConstructorParams": {"e":"t","f":[["Creator","bytes"],["Initcode","bytes"]]},
+  "evm.DelegateCallParams": {"e":"t","f":[["Code","cid"],["Input","bytes"],["Caller","bytes"],["Value","bigint"]]},
+  "evm.GetStorageAtParams": {"e":"t","f":[["StorageKey","bytes"]]},
+  "evm.State": {"e":"t","f":[["Bytecode","cid"],["BytecodeHash","bytes"],["ContractState","cid"],["TransientData",["opt","evm.TransientData"]],["Nonce","uint"],["Tombstone",["opt","evm.Tombstone"]]]},
+  "evm.Tombstone": {"e":"t","f":[["Origin","uint"],["Nonce","uint"]]},
+  "evm.TransientData": {"e":"t","f":[["TransientDataState","cid"],["TransientDataLifespan","evm.TransientDataLifespan"]]},
+  "evm.TransientDataLifespan": {"e":"t","f":[["Origin","uint"],["Nonce","uint"]]},
+  "init.ConstructorParams": {"e":"t","f":[["NetworkName","string"]]},
+  "init.Exec4Params": {"e":"t","f":[["CodeCID","cid"],["ConstructorParams","bytes"],["SubAddress","bytes"]]},
+  "init.ExecParams": {"e":"t","f":[["CodeCID","cid"],["ConstructorParams","bytes"]]},
+  "init.ExecReturn": {"e":"t","f":[["IDAddress","address"],["RobustAddress","address"]]},
+  "init.State": {"e":"t","f":[["AddressMap","cid"],["NextID","uint"],["NetworkName","string"]]},
+  "market.BatchActivateDealsParams": {"e":"t","f":[["Sectors",["list","market.SectorDeals"]],["ComputeCid","bool"]]},
+  "market.ClientDealProposal": {"e":"t","f":[["Proposal","market.DealProposal"],["ClientSignature","signature"]]},
+  "market.DealProposal": {"e":"t","f":[["PieceCID","cid"],["PieceSize","uint"],["VerifiedDeal","bool"],["Client","address"],["Provider","address"],["Label","label"],["StartEpoch","int"],["EndEpoch","int"],["StoragePricePerEpoch","bigint"],["ProviderCollateral","bigint"],["ClientCollateral","bigint"]]},
+  "market.DealSettlementSummary": {"e":"t","f":[["Payment","bigint"],["Completed","bool"]]},
+  "market.DealState": {"e":"t","f":[["SectorNumber","uint"],["SectorStartEpoch","int"],["LastUpdatedEpoch","int"],["SlashEpoch","int"]]},
+  "market.GetBalanceReturn": {"e":"t","f":[["Balance","bigint"],["Locked","bigint"]]},
+  "market.GetDealActivationReturn": {"e":"t","f":[["Activated","int"],["Terminated","int"]]},
+  "market.GetDealDataCommitmentReturn": {"e":"t","f":[["Data","cid"],["Size","uint"]]},
+  "market.GetDealTermReturn": {"e":"t","f":[["Start","int"],["Duration","int"]]},
+  "market.OnMinerSectorsTerminateParams": {"e":"t","f":[["Epoch","int"],["DealIDs",["list","uint"]]]},
+  "market.PublishStorageDealsParams": {"e":"t","f":[["Deals",["list","market.ClientDealProposal"]]]},
+  "market.PublishStorageDealsReturn": {"e":"t","f":[["IDs",["list","uint"]],["ValidDeals","bitfield"]]},
+  "market.SectorDeals": {"e":"t","f":[["SectorNumber","uint"],["SectorType","int"],["SectorExpiry","int"],["DealIDs",["list","uint"]]]},
+  "market.SettleDealPaymentsReturn": {"e":"t","f":[["Results","batch.BatchReturn"],["Settlements",["list","market.DealSettlementSummary"]]]},
+  "market.State": {"e":"t","f":[["Proposals","cid"],["States","cid"],["PendingProposals","cid"],["EscrowTable","cid"],["LockedTable","cid"],["NextID","uint"],["DealOpsByEpoch","cid"],["LastCron","int"],["TotalClientLockedCollateral","bigint"],["TotalProviderLockedCollateral","bigint"],["TotalClientStorageFee","bigint"],["ProviderSectors","cid"]]},
+  "market.VerifyDealsForActivationParams": {"e":"t","f":[["Sectors",["list","market.SectorDeals"]]]},
+  "market.VerifyDealsForActivationReturn": {"e":"t","f":[["UnsealedCIDs",["list",["opt","cid"]]]]},
+  "market.WithdrawBalanceParams": {"e":"t","f":[["ProviderOrClientAddress","address"],["Amount","bigint"]]},
+  "miner.ActiveBeneficiary": {"e":"t","f":[["Beneficiary","address"],["Term","miner.BeneficiaryTerm"]]},
+  "miner.ApplyRewardParams": {"e":"t","f":[["Reward","bigint"],["Penalty","bigint"]]},
+  "miner.BeneficiaryTerm": {"e":"t","f":[["Quota","bigint"],["UsedQuota","bigint"],["Expiration","int"]]},
+  "miner.ChangeBeneficiaryParams": {"e":"t","f":[["NewBeneficiary","address"],["NewQuota","bigint"],["NewExpiration","int"]]},
+  "miner.ChangeMultiaddrsParams": {"e":"t","f":[["NewMultiaddrs",["list","bytes"]]]},
+  "miner.ChangePeerIDParams": {"e":"t","f":[["NewID","bytes"]]},
+  "miner.ChangeWorkerAddressParams": {"e":"t","f":[["NewWorker","address"],["NewControlAddrs",["list","address"]]]},
+  "miner.CheckSectorProvenParams": {"e":"t","f":[["SectorNumber","uint"]]},
+  "miner.CompactPartitionsParams": {"e":"t","f":[["Deadline","uint"],["Partitions","bitfield"]]},
+  "miner.CompactSectorNumbersParams": {"e":"t","f":[["MaskSectorNumbers","bitfield"]]},
+  "miner.DataActivationNotification": {"e":"t","f":[["Address","address"],["Payload","bytes"]]},
+  "miner.Deadline": {"e":"t","f":[["Partitions","cid"],["ExpirationsEpochs","cid"],["PartitionsPoSted","bitfield"],["EarlyTerminations","bitfield"],["LiveSectors","uint"],["TotalSectors","uint"],["FaultyPower","miner.PowerPair"],["OptimisticPoStSubmissions","cid"],["SectorsSnapshot","cid"],["PartitionsSnapshot","cid"],["OptimisticPoStSubmissionsSnapshot","cid"],["LivePower","miner.PowerPair"],["DailyFee","bigint"]]},
+  "miner.Deadlines": {"e":"t","f":[["Due",["list","cid"]]]},
+  "miner.DeclareFaultsParams": {"e":"t","f":[["Faults",["list","miner.FaultDeclaration"]]]},
+  "miner.DeclareFaultsRecoveredParams": {"e":"t","f":[["Recoveries",["list","miner.RecoveryDeclaration"]]]},
+  "miner.DeferredCronEventParams": {"e":"t","f":[["EventPayload","bytes"],["RewardSmoothed","smoothing.FilterEstimate"],["QualityAdjPowerSmoothed","smoothing.FilterEstimate"]]},
+  "miner.DisputeWindowedPoStParams": {"e":"t","f":[["Deadline","uint"],["PoStIndex","uint"]]},
+  "miner.ExpirationExtension": {"e":"t","f":[["Deadline","uint"],["Partition","uint"],["Sectors","bitfield"],["NewExpiration","int"]]},
+  "miner.ExpirationExtension2": {"e":"t","f":[["Deadline","uint"],["Partition","uint"],["Sectors","bitfield"],["SectorsWithClaims",["list","miner.SectorClaim"]],["NewExpiration","int"]]},
+  "miner.ExpirationSet": {"e":"t","f":[["OnTimeSectors","bitfield"],["EarlySectors","bitfield"],["OnTimePledge","bigint"],["ActivePower","miner.PowerPair"],["FaultyPower","miner.PowerPair"],["FeeDeduction","bigint",1]]},
+  "miner.ExtendSectorExpiration2Params": {"e":"t","f":[["Extensions",["list","miner.ExpirationExtension2"]]]},
+  "miner.ExtendSectorExpirationParams": {"e":"t","f":[["Extensions",["list","miner.ExpirationExtension"]]]},
+  "miner.FaultDeclaration": {"e":"t","f":[["Deadline","uint"],["Partition","uint"],["Sectors","bitfield"]]},
+  "miner.GenerateSectorLocationParams": {"e":"t","f":[["SectorNumber","uint"]]},
+  "miner.GenerateSectorLocationReturn": {"e":"t","f":[["Status","uint"],["AuxData","bytes"]]},
+  "miner.GetBeneficiaryReturn": {"e":"t","f":[["Active","miner.ActiveBeneficiary"],["Proposed",["opt","miner.PendingBeneficiaryChange"]]]},
+  "miner.GetControlAddressesReturn": {"e":"t","f":[["Owner","address"],["Worker","address"],["ControlAddrs",["list","address"]]]},
+  "miner.GetMultiAddrsReturn": {"e":"t","f":[["MultiAddrs","bytes"]]},
+  "miner.GetOwnerReturn": {"e":"t","f":[["Owner","address"],["Proposed",["opt","address"]]]},
+  "miner.GetPeerIDReturn": {"e":"t","f":[["PeerId","bytes"]]},
+  "miner.InternalSectorSetupForPresealParams": {"e":"t","f":[["Sectors",["list","uint"]],["RewardSmoothed","smoothing.FilterEstimate"],["RewardBaselinePower","bigint"],["QualityAdjPowerSmoothed","smoothing.FilterEstimate"]]},
+  "miner.MaxTerminationFeeParams": {"e":"t","f":[["Power","bigint"],["InitialPledge","bigint"]]},
+  "miner.MinerInfo": {"e":"t","f":[["Owner","address"],["Worker","address"],["ControlAddresses",["list","address"]],["PendingWorkerKey",["opt","miner.WorkerKeyChange"]],["PeerId","bytes"],["Multiaddrs",["list","bytes"]],["WindowPoStProofType","int"],["SectorSize","uint"],["WindowPoStPartitionSectors","uint"],["ConsensusFaultElapsed","int"],["PendingOwnerAddress",["opt","address"]],["Beneficiary","address"],["BeneficiaryTerm","miner.BeneficiaryTerm"],["PendingBeneficiaryTerm",["opt","miner.PendingBeneficiaryChange"]]]},
+  "miner.Partition": {"e":"t","f":[["Sectors","bitfield"],["Unproven","bitfield"],["Faults","bitfield"],["Recoveries","bitfield"],["Terminated","bitfield"],["ExpirationsEpochs","cid"],["EarlyTerminated","cid"],["LivePower","miner.PowerPair"],["UnprovenPower","miner.PowerPair"],["FaultyPower","miner.PowerPair"],["RecoveringPower","miner.PowerPair"]]},
+  "miner.PendingBeneficiaryChange": {"e":"t","f":[["NewBeneficiary","address"],["NewQuota","bigint"],["NewExpiration","int"],["ApprovedByBeneficiary","bool"],["ApprovedByNominee","bool"]]},
+  "miner.PieceActivationManifest": {"e":"t","f":[["CID","cid"],["Size","uint"],["VerifiedAllocationKey",["opt","miner.VerifiedAllocationKey"]],["Notify",["list","miner.DataActivationNotification"]]]},
+  "miner.PieceChange": {"e":"t","f":[["Data","cid"],["Size","uint"],["Payload","bytes"]]},
+  "miner.PoStPartition": {"e":"t","f":[["Index","uint"],["Skipped","bitfield"]]},
+  "miner.PowerPair": {"e":"t","f":[["Raw","bigint"],["QA","bigint"]]},
+  "miner.PreCommitSectorBatchParams": {"e":"t","f":[["Sectors",["list","miner.PreCommitSectorParams"]]]},
+  "miner.PreCommitSectorBatchParams2": {"e":"t","f":[["Sectors",["list","miner.SectorPreCommitInfo"]]]},
+  "miner.PreCommitSectorParams": {"e":"t","f":[["SealProof","int"],["SectorNumber","uint"],["SealedCID","cid"],["SealRandEpoch","int"],["DealIDs",["list","uint"]],["Expiration","int"],["ReplaceCapacity","bool"],["ReplaceSectorDeadline","uint"],["ReplaceSectorPartition","uint"],["ReplaceSectorNumber","uint"]]},
+  "miner.ProveCommitAggregateParams": {"e":"t","f":[["SectorNumbers","bitfield"],["AggregateProof","bytes"]]},
+  "miner.ProveCommitSectorParams": {"e":"t","f":[["SectorNumber","uint"],["Proof","bytes"]]},
+  "miner.ProveCommitSectors3Params": {"e":"t","f":[["SectorActivations",["list","miner.SectorActivationManifest"]],["SectorProofs",["list","bytes"]],["AggregateProof","bytes"],["AggregateProofType",["opt","int"]],["RequireActivationSuccess","bool"],["RequireNotificationSuccess","bool"]]},
+  "miner.ProveCommitSectorsNIParams": {"e":"t","f":[["Sectors",["list","miner.SectorNIActivationInfo"]],["AggregateProof","bytes"],["SealProofType","int"],["AggregateProofType","int"],["ProvingDeadline","uint"],["RequireActivationSuccess","bool"]]},
+  "miner.ProveReplicaUpdates3Params": {"e":"t","f":[["SectorUpdates",["list","miner.SectorUpdateManifest"]],["SectorProofs",["list","bytes"]],["AggregateProof","bytes"],["UpdateProofsType","int"],["AggregateProofType",["opt","int"]],["RequireActivationSuccess","bool"],["RequireNotificationSuccess","bool"]]},
+  "miner.ProveReplicaUpdatesParams": {"e":"t","f":[["Updates",["list","miner.ReplicaUpdate"]]]},
+  "miner.ProveReplicaUpdatesParams2": {"e":"t","f":[["Updates",["list","miner.ReplicaUpdate2"]]]},
+  "miner.RecoveryDeclaration": {"e":"t","f":[["Deadline","uint"],["Partition","uint"],["Sectors","bitfield"]]},
+  "miner.ReplicaUpdate": {"e":"t","f":[["SectorID","uint"],["Deadline","uint"],["Partition","uint"],["NewSealedSectorCID","cid"],["Deals",["list","uint"]],["UpdateProofType","int"],["ReplicaProof","bytes"]]},
+  "miner.ReplicaUpdate2": {"e":"t","f":[["SectorID","uint"],["Deadline","uint"],["Partition","uint"],["NewSealedSectorCID","cid"],["NewUnsealedSectorCID","cid"],["Deals",["list","uint"]],["UpdateProofType","int"],["ReplicaProof","bytes"]]},
+  "miner.ReportConsensusFaultParams": {"e":"t","f":[["BlockHeader1","bytes"],["BlockHeader2","bytes"],["BlockHeaderExtra","bytes"]]},
+  "miner.SectorActivationManifest": {"e":"t","f":[["SectorNumber","uint"],["Pieces",["list","miner.PieceActivationManifest"]]]},
+  "miner.SectorChanges": {"e":"t","f":[["Sector","uint"],["MinimumCommitmentEpoch","int"],["Added",["list","miner.PieceChange"]]]},
+  "miner.SectorClaim": {"e":"t","f":[["SectorNumber","uint"],["MaintainClaims",["list","uint"]],["DropClaims",["list","uint"]]]},
+  "miner.SectorNIActivationInfo": {"e":"t","f":[["SealingNumber","uint"],["SealerID","uint"],["SealedCID","cid"],["SectorNumber","uint"],["SealRandEpoch","int"],["Expiration","int"]]},
+  "miner.SectorOnChainInfo": {"e":"t","f":[["SectorNumber","uint"],["SealProof","int"],["SealedCID","cid"],["DeprecatedDealIDs",["list","uint"]],["Activation","int"],["Expiration","int"],["DealWeight","bigint"],["VerifiedDealWeight","bigint"],["InitialPledge","bigint"],["ExpectedDayReward",["opt","bigint"]],["ExpectedStoragePledge",["opt","bigint"]],["PowerBaseEpoch","int"],["ReplacedDayReward",["opt","bigint"]],["SectorKeyCID",["opt","cid"]],["Flags","uint"],["DailyFee","bigint",1]]},
+  "miner.SectorPreCommitInfo": {"e":"t","f":[["SealProof","int"],["SectorNumber","uint"],["SealedCID","cid"],["SealRandEpoch","int"],["DealIDs",["list","uint"]],["Expiration","int"],["UnsealedCid",["opt","cid"]]]},
+  "miner.SectorPreCommitOnChainInfo": {"e":"t","f":[["Info","miner.SectorPreCommitInfo"],["PreCommitDeposit","bigint"],["PreCommitEpoch","int"]]},
+  "miner.SectorUpdateManifest": {"e":"t","f":[["Sector","uint"],["Deadline","uint"],["Partition","uint"],["NewSealedCID","cid"],["Pieces",["list","miner.PieceActivationManifest"]]]},
+  "miner.State": {"e":"t","f":[["Info","cid"],["PreCommitDeposits","bigint"],["LockedFunds","bigint"],["VestingFunds",["opt","miner.VestingFunds"]],["FeeDebt","bigint"],["InitialPledge","bigint"],["PreCommittedSectors","cid"],["PreCommittedSectorsCleanUp","cid"],["AllocatedSectors","cid"],["Sectors","cid"],["ProvingPeriodStart","int"],["CurrentDeadline","uint"],["Deadlines","cid"],["EarlyTerminations","bitfield"],["DeadlineCronActive","bool"]]},
+  "miner.SubmitWindowedPoStParams": {"e":"t","f":[["Deadline","uint"],["Partitions",["list","miner.PoStPartition"]],["Proofs",["list","proof.PoStProof"]],["ChainCommitEpoch","int"],["ChainCommitRand","bytes"]]},
+  "miner.TerminateSectorsParams": {"e":"t","f":[["Terminations",["list","miner.TerminationDeclaration"]]]},
+  "miner.TerminateSectorsReturn": {"e":"t","f":[["Done","bool"]]},
+  "miner.TerminationDeclaration": {"e":"t","f":[["Deadline","uint"],["Partition","uint"],["Sectors","bitfield"]]},
+  "miner.UpgradeSectorQuality": {"e":"t","f":[["Deadline","uint"],["Partition","uint"],["Sectors","bitfield"],["NewExpiration",["opt","int"]]]},
+  "miner.UpgradeSectorQualityParams": {"e":"t","f":[["Upgrades",["list","miner.UpgradeSectorQuality"]]]},
+  "miner.ValidateSectorStatusParams": {"e":"t","f":[["SectorNumber","uint"],["Status","uint"],["AuxData","bytes"]]},
+  "miner.VerifiedAllocationKey": {"e":"t","f":[["Client","uint"],["ID","uint"]]},
+  "miner.VestingFund": {"e":"t","f":[["Epoch","int"],["Amount","bigint"]]},
+  "miner.VestingFunds": {"e":"t","f":[["Head","miner.VestingFund"],["Tail","cid"]]},
+  "miner.VestingFundsTail": {"e":"x","f":[["Funds",["list","miner.VestingFund"]]]},
+  "miner.WindowedPoSt": {"e":"t","f":[["Partitions","bitfield"],["Proofs",["list","proof.PoStProof"]]]},
+  "miner.WithdrawBalanceParams": {"e":"t","f":[["AmountRequested","bigint"]]},
+  "miner.WorkerKeyChange": {"e":"t","f":[["NewWorker","address"],["EffectiveAt","int"]]},
+  "multisig.AddSignerParams": {"e":"t","f":[["Signer","address"],["Increase","bool"]]},
+  "multisig.ApproveReturn": {"e":"t","f":[["Applied","bool"],["Code","int"],["Ret","bytes"]]},
+  "multisig.ChangeNumApprovalsThresholdParams": {"e":"t","f":[["NewThreshold","uint"]]},
+  "multisig.ConstructorParams": {"e":"t","f":[["Signers",["list","address"]],["NumApprovalsThreshold","uint"],["UnlockDuration","int"],["StartEpoch","int"]]},
+  "multisig.LockBalanceParams": {"e":"t","f":[["StartEpoch","int"],["UnlockDuration","int"],["Amount","bigint"]]},
+  "multisig.ProposeParams": {"e":"t","f":[["To","address"],["Value","bigint"],["Method","uint"],["Params","bytes"]]},
+  "multisig.ProposeReturn": {"e":"t","f":[["TxnID","int"],["Applied","bool"],["Code","int"],["Ret","bytes"]]},
+  "multisig.RemoveSignerParams": {"e":"t","f":[["Signer","address"],["Decrease","bool"]]},
+  "multisig.State": {"e":"t","f":[["Signers",["list","address"]],["NumApprovalsThreshold","uint"],["NextTxnID","int"],["InitialBalance","bigint"],["StartEpoch","int"],["UnlockDuration","int"],["PendingTxns","cid"]]},
+  "multisig.SwapSignerParams": {"e":"t","f":[["From","address"],["To","address"]]},
+  "multisig.Transaction": {"e":"t","f":[["To","address"],["Value","bigint"],["Method","uint"],["Params","bytes"],["Approved",["list","address"]]]},
+  "multisig.TxnIDParams": {"e":"t","f":[["ID","int"],["ProposalHash","bytes"]]},
+  "paych.ConstructorParams": {"e":"t","f":[["From","address"],["To","address"]]},
+  "paych.LaneState": {"e":"t","f":[["Redeemed","bigint"],["Nonce","uint"]]},
+  "paych.Merge": {"e":"t","f":[["Lane","uint"],["Nonce","uint"]]},
+  "paych.ModVerifyParams": {"e":"t","f":[["Actor","address"],["Method","uint"],["Data","bytes"]]},
+  "paych.SignedVoucher": {"e":"t","f":[["ChannelAddr","address"],["TimeLockMin","int"],["TimeLockMax","int"],["SecretHash","bytes"],["Extra",["opt","paych.ModVerifyParams"]],["Lane","uint"],["Nonce","uint"],["Amount","bigint"],["MinSettleHeight","int"],["Merges",["list","paych.Merge"]],["Signature",["opt","signature"]]]},
+  "paych.State": {"e":"t","f":[["From","address"],["To","address"],["ToSend","bigint"],["SettlingAt","int"],["MinSettleHeight","int"],["LaneStates","cid"]]},
+  "paych.UpdateChannelStateParams": {"e":"t","f":[["Sv","paych.SignedVoucher"],["Secret","bytes"]]},
+  "power.Claim": {"e":"t","f":[["WindowPoStProofType","int"],["RawBytePower","bigint"],["QualityAdjPower","bigint"]]},
+  "power.CreateMinerParams": {"e":"t","f":[["Owner","address"],["Worker","address"],["WindowPoStProofType","int"],["Peer","bytes"],["Multiaddrs",["list","bytes"]]]},
+  "power.CreateMinerReturn": {"e":"t","f":[["IDAddress","address"],["RobustAddress","address"]]},
+  "power.CronEvent": {"e":"t","f":[["MinerAddr","address"],["CallbackPayload","bytes"]]},
+  "power.CurrentTotalPowerReturn": {"e":"t","f":[["RawBytePower","bigint"],["QualityAdjPower","bigint"],["PledgeCollateral","bigint"],["QualityAdjPowerSmoothed","smoothing.FilterEstimate"],["RampStartEpoch","int"],["RampDurationEpochs","uint"]]},
+  "power.EnrollCronEventParams": {"e":"t","f":[["EventEpoch","int"],["Payload","bytes"]]},
+  "power.MinerConstructorParams": {"e":"t","f":[["OwnerAddr","address"],["WorkerAddr","address"],["ControlAddrs",["list","address"]],["WindowPoStProofType","int"],["PeerId","bytes"],["Multiaddrs",["list","bytes"]]]},
+  "power.MinerRawPowerReturn": {"e":"t","f":[["RawBytePower","bigint"],["MeetsConsensusMinimum","bool"]]},
+  "power.State": {"e":"t","f":[["TotalRawBytePower","bigint"],["TotalBytesCommitted","bigint"],["TotalQualityAdjPower","bigint"],["TotalQABytesCommitted","bigint"],["TotalPledgeCollateral","bigint"],["ThisEpochRawBytePower","bigint"],["ThisEpochQualityAdjPower","bigint"],["ThisEpochPledgeCollateral","bigint"],["ThisEpochQAPowerSmoothed","smoothing.FilterEstimate"],["MinerCount","int"],["MinerAboveMinPowerCount","int"],["RampStartEpoch","int"],["RampDurationEpochs","uint"],["CronEventQueue","cid"],["FirstCronEpoch","int"],["Claims","cid"],["ProofValidationBatch",["opt","cid"]]]},
+  "power.UpdateClaimedPowerParams": {"e":"t","f":[["RawByteDelta","bigint"],["QualityAdjustedDelta","bigint"]]},
+  "proof.PoStProof": {"e":"t","f":[["PoStProof","int"],["ProofBytes","bytes"]]},
+  "proof.SealVerifyInfo": {"e":"t","f":[["SealProof","int"],["SectorID","abi.SectorID"],["DealIDs",["list","uint"]],["Randomness","bytes"],["InteractiveRandomness","bytes"],["Proof","bytes"],["SealedCID","cid"],["UnsealedCID","cid"]]},
+  "reward.AwardBlockRewardParams": {"e":"t","f":[["Miner","address"],["Penalty","bigint"],["GasReward","bigint"],["WinCount","int"]]},
+  "reward.CancelPendingParams": {"e":"t","f":[["ID",["opt","uint"]],["Op","uint"]]},
+  "reward.ClaimParams": {"e":"t","f":[["ID","uint"],["Wallets",["list","address"]]]},
+  "reward.ClaimReturn": {"e":"t","f":[["Amounts",["list","bigint"]]]},
+  "reward.DistributionInit": {"e":"t","f":[["Writer","address"],["Shares",["list","reward.RecipientShare"]]]},
+  "reward.RecipientShare": {"e":"t","f":[["Recipient","address"],["Share","uint"]]},
+  "reward.RegisterStreamParams": {"e":"t","f":[["ID","uint"],["Weight","reward.WeightRecord"],["Distribution",["opt","reward.DistributionInit"]],["ActivationEpoch","int"]]},
+  "reward.RemoveStreamParams": {"e":"t","f":[["ID","uint"]]},
+  "reward.ReplaceAddressParams": {"e":"t","f":[["ID","uint"],["OldAddress","address"],["NewAddress","address"]]},
+  "reward.SetDistributionParams": {"e":"t","f":[["ID","uint"],["Writer","address"]]},
+  "reward.SetSharesParams": {"e":"t","f":[["ID","uint"],["Shares",["list","reward.RecipientShare"]]]},
+  "reward.SetWeightRecordsParams": {"e":"t","f":[["Updates",["list","reward.WeightRecordUpdate"]]]},
+  "reward.State": {"e":"t","f":[["CumsumBaseline","bigint"],["CumsumRealized","bigint"],["EffectiveNetworkTime","int"],["EffectiveBaselinePower","bigint"],["ThisEpochReward","bigint"],["ThisEpochRewardSmoothed","smoothing.FilterEstimate"],["ThisEpochBaselinePower","bigint"],["Epoch","int"],["TotalMintedReward","bigint"],["TotalBurnMinted","bigint"],["TotalExplicitMinted","bigint"],["SWATimelockEpochs","int"],["SWAActor","address"],["Accrued",["list","reward.StreamAccrual"]],["StreamsRoot","cid"]]},
+  "reward.StepWeightRecordsParams": {"e":"t","f":[["Updates",["list","reward.WeightRecordUpdate"]]]},
+  "reward.StreamAccrual": {"e":"t","f":[["ID","uint"],["Amount","bigint"]]},
+  "reward.ThisEpochRewardReturn": {"e":"t","f":[["ThisEpochRewardSmoothed","smoothing.FilterEstimate"],["ThisEpochBaselinePower","bigint"]]},
+  "reward.WeightRecord": {"e":"t","f":[["VStart","uint"],["Slope","int"],["TStart","int"],["Floor","uint"],["Cap","uint"]]},
+  "reward.WeightRecordUpdate": {"e":"t","f":[["ID","uint"],["Weight","reward.WeightRecord"]]},
+  "smoothing.FilterEstimate": {"e":"t","f":[["PositionEstimate","bigint"],["VelocityEstimate","bigint"]]},
+  "system.State": {"e":"t","f":[["BuiltinActors","cid"]]},
+  "verifreg.AddVerifiedClientParams": {"e":"t","f":[["Address","address"],["Allowance","bigint"]]},
+  "verifreg.AddVerifierParams": {"e":"t","f":[["Address","address"],["Allowance","bigint"]]},
+  "verifreg.Allocation": {"e":"t","f":[["Client","uint"],["Provider","uint"],["Data","cid"],["Size","uint"],["TermMin","int"],["TermMax","int"],["Expiration","int"]]},
+  "verifreg.AllocationClaim": {"e":"t","f":[["Client","uint"],["AllocationId","uint"],["Data","cid"],["Size","uint"]]},
+  "verifreg.AllocationsResponse": {"e":"t","f":[["AllocationResults","batch.BatchReturn"],["ExtensionResults","batch.BatchReturn"],["NewAllocations",["list","uint"]]]},
+  "verifreg.Claim": {"e":"t","f":[["Provider","uint"],["Client","uint"],["Data","cid"],["Size","uint"],["TermMin","int"],["TermMax","int"],["TermStart","int"],["Sector","uint"]]},
+  "verifreg.ClaimAllocationsParams": {"e":"t","f":[["Sectors",["list","verifreg.SectorAllocationClaims"]],["AllOrNothing","bool"]]},
+  "verifreg.ClaimAllocationsReturn": {"e":"t","f":[["BatchInfo","batch.BatchReturn"],["ClaimedSpace","bigint"]]},
+  "verifreg.ClaimTerm": {"e":"t","f":[["Provider","uint"],["ClaimId","uint"],["TermMax","int"]]},
+  "verifreg.ExtendClaimTermsParams": {"e":"t","f":[["Terms",["list","verifreg.ClaimTerm"]]]},
+  "verifreg.ExtendClaimTermsReturn": {"e":"t","f":[["SuccessCount","uint"],["FailCodes",["list","batch.FailCode"]]]},
+  "verifreg.GetClaimsParams": {"e":"t","f":[["Provider","uint"],["ClaimIds",["list","uint"]]]},
+  "verifreg.GetClaimsReturn": {"e":"t","f":[["BatchInfo","batch.BatchReturn"],["Claims",["list","verifreg.Claim"]]]},
+  "verifreg.RemoveDataCapParams": {"e":"t","f":[["VerifiedClientToRemove","address"],["DataCapAmountToRemove","bigint"],["VerifierRequest1","verifreg.RemoveDataCapRequest"],["VerifierRequest2","verifreg.RemoveDataCapRequest"]]},
+  "verifreg.RemoveDataCapRequest": {"e":"t","f":[["Verifier","address"],["VerifierSignature","signature"]]},
+  "verifreg.RemoveDataCapReturn": {"e":"t","f":[["VerifiedClient","address"],["DataCapRemoved","bigint"]]},
+  "verifreg.RemoveExpiredAllocationsParams": {"e":"t","f":[["Client","uint"],["AllocationIds",["list","uint"]]]},
+  "verifreg.RemoveExpiredAllocationsReturn": {"e":"t","f":[["Considered",["list","uint"]],["Results","batch.BatchReturn"],["DataCapRecovered","bigint"]]},
+  "verifreg.RemoveExpiredClaimsParams": {"e":"t","f":[["Provider","uint"],["ClaimIds",["list","uint"]]]},
+  "verifreg.RemoveExpiredClaimsReturn": {"e":"t","f":[["Considered",["list","uint"]],["Results","batch.BatchReturn"]]},
+  "verifreg.RmDcProposalID": {"e":"t","f":[["ProposalID","uint"]]},
+  "verifreg.SectorAllocationClaims": {"e":"t","f":[["Sector","uint"],["SectorExpiry","int"],["Claims",["list","verifreg.AllocationClaim"]]]},
+  "verifreg.State": {"e":"t","f":[["RootKey","address"],["Verifiers","cid"],["RemoveDataCapProposalIDs","cid"],["Allocations","cid"],["NextAllocationId","uint"],["Claims","cid"]]},
+  "verifreg.UniversalReceiverParams": {"e":"t","f":[["Type_","uint"],["Payload","bytes"]]},
+},
+};
+/* END SCHEMAS */
+
+// Method names and types come from the generated schema. Removed methods have name only.
+const methodInfo = (type, num) => (type && SCHEMA.methods[type] && SCHEMA.methods[type][String(num)]) || null;
+let FRC_NAMES = null; // FRC-42 number -> exported name, for actors whose type we don't know
+function methodName(type, num) {
+  num = Number(num);
+  if (num === 0) return "Send";
+  const m = methodInfo(type, num);
+  if (m) return m[0];
+  if (num >= 1 << 24) {
+    if (!FRC_NAMES) {
+      FRC_NAMES = new Map();
+      for (const t of Object.values(SCHEMA.methods)) for (const [n, mm] of Object.entries(t))
+        if (Number(n) >= 1 << 24 && !FRC_NAMES.has(Number(n))) FRC_NAMES.set(Number(n), mm[0]);
+    }
+    const n = FRC_NAMES.get(num); if (n) return n;
+  }
+  return "#" + num;
+}
+
+const EXIT = { 0: "Ok", 1: "SysErrSenderInvalid", 2: "SysErrSenderStateInvalid", 4: "SysErrIllegalInstruction",
+  5: "SysErrInvalidReceiver", 6: "SysErrInsufficientFunds", 7: "SysErrOutOfGas", 10: "SysErrIllegalExitCode",
+  11: "SysErrFatal", 12: "SysErrMissingReturn", 16: "ErrIllegalArgument", 17: "ErrNotFound", 18: "ErrForbidden",
+  19: "ErrInsufficientFunds", 20: "ErrIllegalState", 21: "ErrSerialization", 22: "ErrUnhandledMessage",
+  23: "ErrUnspecified", 24: "ErrAssertionFailed", 25: "ErrReadOnly", 33: "EVM reverted" };
+
+// attoFIL string -> "1.2345 FIL" (trimmed, at most `dp` decimals).
+function fil(atto, dp = 4) {
+  if (atto == null || atto === "") return "";
+  let v;
+  try { v = BigInt(atto); } catch { return String(atto); }
+  const neg = v < 0n; if (neg) v = -v;
+  const W = 10n ** 18n;
+  const whole = v / W, frac = v % W;
+  let f = frac.toString().padStart(18, "0").slice(0, dp).replace(/0+$/, "");
+  if (!f && frac > 0n && whole === 0n) {
+    // tiny amount: show significant digits instead of 0
+    const s = frac.toString().padStart(18, "0"); const i = s.search(/[1-9]/);
+    f = s.slice(0, Math.min(18, i + 3)).replace(/0+$/, "");
+  }
+  return (neg ? "-" : "") + whole.toLocaleString("en-US") + (f ? "." + f : "") + " FIL";
+}
+function bytesFmt(n) {
+  let v; try { v = BigInt(n); } catch { return String(n); }
+  const u = ["B", "KiB", "MiB", "GiB", "TiB", "PiB", "EiB", "ZiB"]; let i = 0, x = Number(v);
+  while (x >= 1024 && i < u.length - 1) { x /= 1024; i++; }
+  return (i ? x.toFixed(2) : x) + " " + u[i];
+}
+function b64ToBytes(b64) {
+  if (!b64) return new Uint8Array();
+  const s = atob(b64); const out = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+  return out;
+}
+const hex = b => Array.from(b, x => x.toString(16).padStart(2, "0")).join("");
+const B32 = "abcdefghijklmnopqrstuvwxyz234567";
+function base32(bytes) {
+  let out = "", bits = 0, val = 0;
+  for (const b of bytes) { val = (val << 8) | b; bits += 8; while (bits >= 5) { out += B32[(val >>> (bits - 5)) & 31]; bits -= 5; } }
+  if (bits > 0) out += B32[(val << (5 - bits)) & 31];
+  return out;
+}
+// CID bytes from CBOR tag 42 (leading 0x00 identity-multibase byte) -> string.
+function cidString(bytes) {
+  const b = bytes[0] === 0 ? bytes.subarray(1) : bytes;
+  return "b" + base32(b);
+}
+
+// Minimal DAG-CBOR decoder. Byte strings -> {$bytes: Uint8Array}; tag 42 -> {"/": cid}.
+function cborDecode(bytes) {
+  let p = 0;
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  function len(ai) {
+    if (ai < 24) return ai;
+    if (ai === 24) return bytes[p++];
+    if (ai === 25) { const v = dv.getUint16(p); p += 2; return v; }
+    if (ai === 26) { const v = dv.getUint32(p); p += 4; return v; }
+    if (ai === 27) { const v = dv.getBigUint64(p); p += 8; return v <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(v) : v; }
+    if (ai === 31) return -1;
+    throw new Error("bad cbor length");
+  }
+  function item() {
+    if (p >= bytes.length) throw new Error("cbor: unexpected end");
+    const ib = bytes[p++], mt = ib >> 5, ai = ib & 31;
+    switch (mt) {
+      case 0: return len(ai);
+      case 1: { const n = len(ai); return typeof n === "bigint" ? -1n - n : -1 - n; }
+      case 2: { const n = len(ai); if (n < 0) throw new Error("indefinite bytes"); const b = bytes.subarray(p, p + n); p += n; return { $bytes: b }; }
+      case 3: { const n = len(ai); const s = new TextDecoder().decode(bytes.subarray(p, p + n)); p += n; return s; }
+      case 4: { const n = len(ai); const a = []; if (n < 0) { while (bytes[p] !== 0xff) a.push(item()); p++; } else for (let i = 0; i < n; i++) a.push(item()); return a; }
+      case 5: { const n = len(ai); const o = {}; for (let i = 0; i < n; i++) { const k = item(); o[typeof k === "string" ? k : JSON.stringify(k)] = item(); } return o; }
+      case 6: { const tag = len(ai); const v = item(); if (tag === 42 && v && v.$bytes) return { "/": cidString(v.$bytes) }; return { $tag: tag, value: v }; }
+      case 7:
+        if (ai === 20) return false; if (ai === 21) return true; if (ai === 22) return null; if (ai === 23) return undefined;
+        if (ai === 25) { p += 2; return "f16"; }
+        if (ai === 26) { const v = dv.getFloat32(p); p += 4; return v; }
+        if (ai === 27) { const v = dv.getFloat64(p); p += 8; return v; }
+        return null;
+    }
+  }
+  const v = item();
+  if (p !== bytes.length) return { $value: v, $trailing: bytes.length - p };
+  return v;
+}
+
+// Lotus JSON bitfield (RLE run lengths, first run = zeros) -> set bit count.
+function rleCount(runs) { let c = 0; (runs || []).forEach((r, i) => { if (i % 2) c += r; }); return c; }
+
+/* ---------------------------------------------------------------- typed CBOR decoding */
+
+const concat = (...parts) => { const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out; };
+function base32dec(s) {
+  const out = []; let bits = 0, val = 0;
+  for (const ch of s.toLowerCase()) {
+    const i = B32.indexOf(ch); if (i < 0) throw new Error("bad base32");
+    val = (val << 5) | i; bits += 5;
+    if (bits >= 8) { out.push((val >>> (bits - 8)) & 0xff); bits -= 8; }
+  }
+  return Uint8Array.from(out);
+}
+function uvarint(b, p = 0) {
+  let x = 0n, s = 0n;
+  for (let i = p; i < b.length && s < 70n; i++) {
+    x |= BigInt(b[i] & 0x7f) << s;
+    if (!(b[i] & 0x80)) return [x, i + 1];
+    s += 7n;
+  }
+  throw new Error("bad varint");
+}
+function putUvarint(x) {
+  x = BigInt(x); const out = [];
+  do { let c = Number(x & 0x7fn); x >>= 7n; if (x) c |= 0x80; out.push(c); } while (x);
+  return out;
+}
+const isLink = v => v != null && typeof v === "object" && !Array.isArray(v) && typeof v["/"] === "string";
+
+// Filecoin address bytes -> string ("f" or "t" prefix).
+function addrFromBytes(b, prefix = "f") {
+  if (!b || !b.length) throw new Error("empty address");
+  const proto = b[0];
+  if (proto === 0) {
+    const [id, end] = uvarint(b, 1);
+    if (end !== b.length) throw new Error("bad ID address");
+    return `${prefix}0${id}`;
+  }
+  const sum = blake2b(b, 4);
+  if (proto >= 1 && proto <= 3) return `${prefix}${proto}` + base32(concat(b.subarray(1), sum));
+  if (proto === 4) { const [ns, end] = uvarint(b, 1); return `${prefix}4${ns}f` + base32(concat(b.subarray(end), sum)); }
+  throw new Error("unknown address protocol " + proto);
+}
+function addrToBytes(s) {
+  s = s.trim(); const proto = Number(s[1]);
+  if (!/^[ft][0-4]/.test(s)) throw new Error("not an address: " + s);
+  if (proto === 0) return Uint8Array.from([0, ...putUvarint(BigInt(s.slice(2)))]);
+  if (proto <= 3) { const d = base32dec(s.slice(2)); return concat([proto], d.subarray(0, d.length - 4)); }
+  const i = s.indexOf("f", 2); const d = base32dec(s.slice(i + 1));
+  return concat([4, ...putUvarint(BigInt(s.slice(2, i)))], d.subarray(0, d.length - 4));
+}
+// Filecoin big int bytes (sign byte + big-endian magnitude; empty = 0) -> decimal string.
+function bigFromBytes(b) {
+  if (!b.length) return "0";
+  const mag = b.length > 1 ? BigInt("0x" + hex(b.subarray(1))) : 0n;
+  if (b[0] > 1) throw new Error("bad big int sign byte");
+  return (b[0] === 1 ? -mag : mag).toString();
+}
+// RLE+ bitfield bytes -> {count, ranges: [[from, to], ...]} (bits read LSB first).
+function rleDecode(bytes) {
+  const total = bytes.length * 8; let pos = 0;
+  const get = n => { let v = 0; for (let k = 0; k < n; k++, pos++) v += (pos < total ? (bytes[pos >> 3] >> (pos & 7)) & 1 : 0) * 2 ** k; return v; };
+  const res = { count: 0, ranges: [] };
+  if (!bytes.length) return res;
+  if (get(2) !== 0) throw new Error("bitfield: unknown RLE+ version");
+  let val = get(1) === 1, idx = 0;
+  while (pos < total) {
+    let len;
+    if (get(1) === 1) len = 1;
+    else if (get(1) === 1) len = get(4);
+    else { len = 0; for (let s = 0; ; s += 7) { const b = get(8); len += (b & 0x7f) * 2 ** s; if (!(b & 0x80)) break; if (s > 56) throw new Error("bitfield: varint overflow"); } }
+    if (len === 0) break;
+    if (val) { res.ranges.push([idx, idx + len - 1]); res.count += len; }
+    idx += len; val = !val;
+  }
+  return res;
+}
+function bitfieldText(bf, max = 24) {
+  if (!bf.count) return "empty";
+  const r = bf.ranges.slice(0, max).map(([a, b]) => a === b ? String(a) : `${a}–${b}`).join(", ");
+  return `${bf.count.toLocaleString("en-US")} set: ${r}${bf.ranges.length > max ? ", …" : ""}`;
+}
+
+const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+function base58(bytes) {
+  let n = bytes.length ? BigInt("0x" + hex(bytes)) : 0n, out = "";
+  while (n > 0n) { out = B58[Number(n % 58n)] + out; n /= 58n; }
+  for (const b of bytes) { if (b) break; out = "1" + out; }
+  return out;
+}
+
+// Generic CBOR value -> plain JSON-able value (bytes as 0x hex).
+function jsonable(v) {
+  if (v && v.$bytes) return "0x" + hex(v.$bytes);
+  if (typeof v === "bigint") return v.toString();
+  if (Array.isArray(v)) return v.map(jsonable);
+  if (v && typeof v === "object") { const o = {}; for (const [k, x] of Object.entries(v)) o[k] = jsonable(x); return o; }
+  return v;
+}
+const describe = v => v == null ? String(v) : v.$bytes ? `bytes(${v.$bytes.length})` : Array.isArray(v) ? `array(${v.length})` : typeof v;
+const expected = (what, v) => new Error(`expected ${what}, got ${describe(v)}`);
+const bytesOf = v => { if (v && v.$bytes) return v.$bytes; throw expected("bytes", v); };
+
+// Attach a collection/object hint to a CID (or to each CID of a list).
+function hintify(h, val) {
+  if (!h) return val;
+  if (isLink(val)) return { "/": val["/"], $hint: h };
+  if (Array.isArray(val)) return val.map(x => isLink(x) ? { "/": x["/"], $hint: h } : x);
+  return val;
+}
+// Decode a generic CBOR value (from cborDecode) against a schema ref. Never throws: a part
+// that doesn't fit the schema becomes {$mismatch, $raw}.
+function decodeTyped(ref, v, prefix = "f") {
+  try { return decodeRef(ref, v, prefix); } catch (e) { return { $mismatch: e.message, $raw: jsonable(v) }; }
+}
+function decodeRef(ref, v, prefix) {
+  if (Array.isArray(ref)) {
+    if (ref[0] === "opt") return v == null ? null : decodeRef(ref[1], v, prefix);
+    if (ref[0] === "list") {
+      if (v == null) return [];
+      if (!Array.isArray(v)) throw expected("list", v);
+      return v.map(x => decodeRef(ref[1], x, prefix));
+    }
+  }
+  switch (ref) {
+    case "address": return addrFromBytes(bytesOf(v), prefix);
+    case "bigint": return bigFromBytes(bytesOf(v));
+    case "cid": if (!isLink(v)) throw expected("CID", v); return { "/": v["/"] };
+    case "bitfield": return { $bitfield: rleDecode(bytesOf(v)) };
+    case "bytes": return "0x" + hex(bytesOf(v));
+    case "int": case "uint":
+      if (typeof v !== "number" && typeof v !== "bigint") throw expected(ref, v);
+      return typeof v === "bigint" ? v.toString() : v;
+    case "bool": if (typeof v !== "boolean") throw expected(ref, v); return v;
+    case "string": if (typeof v !== "string") throw expected(ref, v); return v;
+    case "empty": return null;
+    case "any": return jsonable(v);
+    case "signature": { const b = bytesOf(v); return { Type: { 1: "secp256k1", 2: "bls", 3: "delegated" }[b[0]] || b[0], Data: "0x" + hex(b.subarray(1)) }; }
+    case "label": return v && v.$bytes ? "0x" + hex(v.$bytes) : v;
+  }
+  const t = SCHEMA.types[ref];
+  if (!t) return jsonable(v);
+  if (t.e === "x") { const [name, fr] = t.f[0]; return { [name]: hintify(SCHEMA.hints[ref + "." + name], decodeRef(fr, v, prefix)) }; }
+  let get;
+  if (t.e === "m") {
+    if (!v || typeof v !== "object" || Array.isArray(v) || v.$bytes) throw expected(`map ${ref}`, v);
+    get = f => v[f[0]];
+  } else {
+    if (!Array.isArray(v)) throw expected(`tuple ${ref}`, v);
+    const required = t.f.filter(f => !f[2]).length;
+    if (v.length > t.f.length || v.length < required) throw new Error(`${ref}: ${v.length} fields, schema has ${t.f.length}`);
+    get = (f, i) => v[i];
+  }
+  const out = {};
+  t.f.forEach((f, i) => {
+    if (t.e === "t" && i >= v.length) return; // absent optional trailing field
+    const raw = get(f, i);
+    let val;
+    try { val = decodeRef(f[1], raw, prefix); } catch (e) { val = { $mismatch: e.message, $raw: jsonable(raw) }; }
+    out[f[0]] = hintify(SCHEMA.hints[ref + "." + f[0]], val);
+  });
+  return out;
+}
+// Attach hints to the CIDs of already-decoded JSON (StateReadState), walking it with the schema.
+function annotate(ref, v) {
+  if (v == null || !ref) return v;
+  if (Array.isArray(ref)) {
+    if (ref[0] === "opt") return annotate(ref[1], v);
+    if (ref[0] === "list" && Array.isArray(v)) return v.map(x => annotate(ref[1], x));
+    return v;
+  }
+  const t = SCHEMA.types[ref];
+  if (!t || typeof v !== "object" || Array.isArray(v) || isLink(v)) return v;
+  const out = { ...v };
+  for (const [name, fr] of t.f) if (name in out) out[name] = hintify(SCHEMA.hints[ref + "." + name], annotate(fr, out[name]));
+  return out;
+}
+// Human label for a schema ref or hint.
+function refLabel(r) {
+  if (r == null) return "?";
+  if (Array.isArray(r)) return r[0] === "list" ? `[]${refLabel(r[1])}` : `${refLabel(r[1])}?`;
+  if (typeof r === "object") return r.k === "amt" ? `AMT[${refLabel(r.v)}]` : r.k === "hamt" ? (r.v === "empty" ? `Set⟨${r.key}⟩` : `HAMT⟨${r.key}⟩[${refLabel(r.v)}]`) : r.k;
+  return r;
+}
+
+/* ---------------------------------------------------------------- AMT (v4) and HAMT (v3) */
+
+// read(cidString) -> Promise<decoded CBOR>.
+async function amtOpen(cid, read) {
+  const r = await read(cid);
+  if (!Array.isArray(r) || r.length !== 4 || !Array.isArray(r[3])) throw new Error("not an AMT root");
+  return { bitWidth: r[0], height: r[1], count: r[2], node: r[3] };
+}
+const bmapHas = (bm, i) => (bm[i >> 3] >> (i & 7)) & 1;
+// Entries [index, value] in index order, fetching nodes only as iteration reaches them.
+async function* amtEntries(root, read) {
+  const width = 2 ** root.bitWidth;
+  async function* walk(node, height, offset) {
+    const bm = bytesOf(node[0]), links = node[1] || [], values = node[2] || [];
+    let li = 0, vi = 0;
+    const span = width ** height;
+    for (let i = 0; i < width; i++) {
+      if (!bmapHas(bm, i)) continue;
+      if (height === 0) yield [offset + i, values[vi++]];
+      else yield* walk(await read(links[li++]["/"]), height - 1, offset + i * span);
+    }
+  }
+  yield* walk(root.node, root.height, 0);
+}
+async function amtGet(root, idx, read) {
+  const width = 2 ** root.bitWidth;
+  if (idx < 0 || idx >= width ** (root.height + 1)) return undefined;
+  let node = root.node;
+  for (let h = root.height; ; h--) {
+    const span = width ** h, i = Math.floor(idx / span) % width, bm = bytesOf(node[0]);
+    if (!bmapHas(bm, i)) return undefined;
+    let pos = 0; for (let j = 0; j < i; j++) pos += bmapHas(bm, j);
+    if (h === 0) return node[2][pos];
+    node = await read(node[1][pos]["/"]);
+  }
+}
+// Entries [keyBytes, value] in HAMT order.
+async function* hamtEntries(cid, read) {
+  async function* walk(node) {
+    if (!Array.isArray(node) || node.length !== 2) throw new Error("not a HAMT node");
+    for (const p of node[1]) {
+      if (isLink(p)) yield* walk(await read(p["/"]));
+      else for (const kv of p) yield [bytesOf(kv[0]), kv[1]];
+    }
+  }
+  yield* walk(await read(cid));
+}
+async function hamtGet(cid, key, bitWidth, read) {
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", key));
+  let bit = 0;
+  const next = () => { let v = 0; for (let k = 0; k < bitWidth; k++, bit++) v = v * 2 + ((hash[bit >> 3] >> (7 - (bit & 7))) & 1); return v; };
+  let node = await read(cid);
+  for (;;) {
+    const idx = next(), bf = bytesOf(node[0]);
+    const field = bf.length ? BigInt("0x" + hex(bf)) : 0n;
+    if (!((field >> BigInt(idx)) & 1n)) return undefined;
+    let below = field & ((1n << BigInt(idx)) - 1n), pos = 0;
+    while (below) { pos += Number(below & 1n); below >>= 1n; }
+    const p = node[1][pos];
+    if (isLink(p)) { node = await read(p["/"]); continue; }
+    for (const [k, v] of p) if (hex(bytesOf(k)) === hex(key)) return v;
+    return undefined;
+  }
+}
+// HAMT key bytes <-> display string, by the hint's key kind.
+function hamtKeyString(kind, b, prefix = "f") {
+  switch (kind) {
+    case "addr": return addrFromBytes(b, prefix);
+    case "actorid": return `${prefix}0${uvarint(b)[0]}`;
+    case "uint": return uvarint(b)[0].toString();
+    case "int": { const [u] = uvarint(b); return ((u >> 1n) ^ -(u & 1n)).toString(); }
+    case "cid": return cidString(b);
+    case "addrpair": { const p = cborDecode(b); return p.map(x => addrFromBytes(bytesOf(x), prefix)).join(" → "); }
+  }
+  return "0x" + hex(b);
+}
+function hamtKeyBytes(kind, s) {
+  s = s.trim();
+  switch (kind) {
+    case "addr": return addrToBytes(s);
+    case "actorid": return Uint8Array.from(putUvarint(BigInt(s.replace(/^[ft]0/, ""))));
+    case "uint": return Uint8Array.from(putUvarint(BigInt(s)));
+    case "int": { const x = BigInt(s); return Uint8Array.from(putUvarint(x >= 0n ? x << 1n : (-x << 1n) - 1n)); }
+    case "cid": if (s[0] !== "b") throw new Error("only base32 (b…) CIDs"); return base32dec(s.slice(1));
+  }
+  throw new Error(`lookup by ${kind} key is not supported`);
+}
+
+/* ---------------------------------------------------------------- node-side test hook */
+if (typeof window === "undefined") {
+  module.exports = { blake2b, blake2b512, methodName, methodInfo, fil, cborDecode, cidString, base32, base32dec, rleCount, hex, bytesFmt,
+    addrFromBytes, addrToBytes, base58, bigFromBytes, rleDecode, bitfieldText, decodeTyped, annotate, refLabel, jsonable,
+    amtOpen, amtEntries, amtGet, hamtEntries, hamtGet, hamtKeyString, hamtKeyBytes, SCHEMA };
+} else {
+/* ---------------------------------------------------------------- DOM / app */
+
+const $ = (s, r = document) => r.querySelector(s);
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "class") e.className = v;
+    else if (k === "html") e.innerHTML = v;
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat(Infinity)) if (k != null && k !== false) e.append(k instanceof Node ? k : String(k));
+  return e;
+}
+const short = (s, a = 8, b = 6) => !s ? "" : s.length <= a + b + 1 ? s : s.slice(0, a) + "…" + s.slice(-b);
+const parents = ts => ts.Blocks[0].Parents; // Lotus TipSet JSON has no top-level Parents
+const ago = sec => { const d = Math.max(0, Math.round(Date.now() / 1000 - sec)); return d < 60 ? d + "s" : d < 3600 ? Math.floor(d / 60) + "m" : d < 86400 ? Math.floor(d / 3600) + "h" : Math.floor(d / 86400) + "d"; };
+const isAddr = s => typeof s === "string" && /^[ft](0\d+|[1-4][a-z0-9]{5,})$/.test(s);
+const isCidLink = v => isLink(v) && Object.keys(v).every(k => k === "/" || k === "$hint");
+
+/* ---------- endpoints */
+const PRESETS = [
+  { id: "glif-main", label: "Glif mainnet", url: "https://api.node.glif.io/rpc/v1" },
+  { id: "glif-calib", label: "Glif calibration", url: "https://api.calibration.node.glif.io/rpc/v1" },
+  { id: "proxy", label: "this server (/rpc)", url: "rpc", proxyOnly: true },
+  { id: "custom", label: "custom URL…", url: "" },
+];
+const store = {
+  get(k) { try { return localStorage.getItem("filthy." + k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem("filthy." + k, v); } catch {} },
+};
+
+/* ---------- rpc */
+class RpcError extends Error {
+  constructor(e, method) { super(e.message || String(e)); this.code = e.code; this.method = method; }
+  get notFound() { return this.code === -32601; }
+}
+const S = { gen: 0, ep: null, head: null, chain: [], byKey: new Map(), sel: null, msg: null, actorAt: false,
+  manifest: null, codeCache: new Map(), prefix: "f", paused: false, pollTimer: null, unsupported: new Set() };
+let rid = 0, inflight = 0;
+const queue = [];
+const cache = new Map();
+const CACHE_MAX = 4000;
+function pump() {
+  while (inflight < 6 && queue.length) {
+    const job = queue.shift(); inflight++;
+    job().finally(() => { inflight--; pump(); setBusy(); });
+  }
+  setBusy();
+}
+function setBusy() { $("#status").textContent = inflight + queue.length ? `loading ${inflight + queue.length}…` : ""; }
+function rpc(method, params = [], { cached = false } = {}) {
+  const key = S.ep.url + "|" + method + "|" + JSON.stringify(params);
+  if (cached && cache.has(key)) { const v = cache.get(key); cache.delete(key); cache.set(key, v); return v; }
+  const gen = S.gen, url = S.ep.url;
+  const p = new Promise((resolve, reject) => {
+    queue.push(async () => {
+      if (gen !== S.gen) return reject(new Error("stale"));
+      try {
+        const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ jsonrpc: "2.0", id: ++rid, method: "Filecoin." + method, params }) });
+        let j = null; try { j = await r.json(); } catch {}
+        if (j && j.error) throw new RpcError(j.error, method);
+        if (!r.ok || !j) throw new RpcError({ code: r.status, message: `HTTP ${r.status}` }, method);
+        if (j.error) throw new RpcError(j.error, method);
+        resolve(j.result);
+      } catch (e) {
+        if (e instanceof RpcError && e.notFound) S.unsupported.add(method);
+        reject(e instanceof RpcError ? e : new RpcError({ code: 0, message: e.message }, method));
+      }
+    });
+    pump();
+  });
+  if (cached) {
+    cache.set(key, p); p.catch(() => cache.delete(key));
+    while (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
+  }
+  return p;
+}
+const tryRpc = (m, p, o) => rpc(m, p, o).catch(e => ({ $err: e }));
+function errNote(e, what) {
+  const msg = e && e.notFound ? `${what || e.method}: not supported by this node` :
+    /lookback/i.test(e && e.message) ? `${what || e.method || "request"}: beyond this node's lookback limit (${e.message})` :
+    `${what || (e && e.method) || "error"}: ${e && e.message}`;
+  return el("div", { class: "note" + (e && e.notFound ? "" : " err") }, msg);
+}
+
+/* ---------- actor types via the built-in actor manifest */
+async function loadManifest() {
+  if (S.manifest) return S.manifest;
+  S.manifest = (async () => {
+    const map = new Map();
+    try {
+      const sys = await rpc("StateReadState", ["f00", null], { cached: false });
+      const root = sys && sys.State && sys.State.BuiltinActors && sys.State.BuiltinActors["/"];
+      if (root) {
+        const raw = await rpc("ChainReadObj", [{ "/": root }], { cached: true });
+        const entries = cborDecode(b64ToBytes(raw));
+        for (const [name, c] of entries) if (c && c["/"]) map.set(c["/"], name);
+      }
+    } catch (e) { console.warn("manifest", e); }
+    return map;
+  })();
+  return S.manifest;
+}
+async function actorType(code) {
+  if (!code) return null;
+  const m = await loadManifest();
+  return m.get(code["/"] || code) || null;
+}
+// Actor code for an address, cached per endpoint (codes change only on upgrades; fine for naming).
+function actorCode(addr) {
+  if (!S.codeCache.has(addr)) {
+    S.codeCache.set(addr, rpc("StateGetActor", [addr, null], { cached: false })
+      .then(a => actorType(a && a.Code)).catch(() => null));
+  }
+  return S.codeCache.get(addr);
+}
+
+/* ---------- endpoint switching */
+const ALLOWED = new Set(PRESETS.map(p => p.id)); // endpoints this copy of the page may use
+function initEndpoints() {
+  const sel = $("#ep");
+  for (const p of PRESETS) sel.append(el("option", { value: p.id }, p.label));
+  const hashEp = new URLSearchParams(location.hash.slice(1)).get("ep");
+  let want = hashEp || store.get("ep");
+  const custom = store.get("custom") || "";
+  $("#custom").value = custom;
+  sel.addEventListener("change", () => {
+    $("#custom").style.display = sel.value === "custom" ? "block" : "none";
+    if (sel.value !== "custom" || $("#custom").value) switchEndpoint(sel.value);
+  });
+  $("#custom").addEventListener("change", () => { store.set("custom", $("#custom").value.trim()); switchEndpoint("custom"); });
+  return fetch("filthy.json").then(r => r.ok ? r.json() : null).catch(() => null).then(info => {
+    // Only the filthy binary answers filthy.json. Anywhere else (GitHub Pages, a file) the page talks to Glif only.
+    if (!info) {
+      for (const id of ["proxy", "custom"]) { sel.querySelector(`option[value="${id}"]`).remove(); ALLOWED.delete(id); }
+    } else sel.querySelector('option[value="proxy"]').textContent = `this server → ${info.node}`;
+    if (!want || !ALLOWED.has(want)) want = info ? "proxy" : "glif-main";
+    sel.value = want;
+    $("#custom").style.display = want === "custom" ? "block" : "none";
+    switchEndpoint(want, true);
+  });
+}
+function switchEndpoint(id, fromHash) {
+  if (!ALLOWED.has(id)) id = "glif-main";
+  const p = PRESETS.find(x => x.id === id);
+  const url = id === "custom" ? $("#custom").value.trim() : p.url;
+  if (!url) return;
+  S.gen++; queue.length = 0; cache.clear();
+  Object.assign(S, { ep: { id, url }, head: null, chain: [], byKey: new Map(), sel: null, msg: null,
+    manifest: null, codeCache: new Map(), unsupported: new Set() });
+  store.set("ep", id);
+  $("#chain").replaceChildren(el("div", { class: "empty spin" }, "connecting"));
+  $("#tipset").replaceChildren(el("div", { class: "empty" }, "Pick a tipset on the left."));
+  $("#actor").replaceChildren();
+  $("#netname").textContent = "—"; $("#nv").textContent = ""; $("#headh").textContent = "";
+  const gen = S.gen;
+  Promise.all([rpc("StateNetworkName"), tryRpc("StateNetworkVersion", [null])]).then(([name, nv]) => {
+    if (gen !== S.gen) return;
+    $("#live").className = "dot live";
+    $("#netname").textContent = name; $("#nv").textContent = nv && nv.$err ? "" : "nv" + nv;
+    if (!(nv && nv.$err) && !SCHEMA.meta.networkVersions.includes(nv)) {
+      $("#nv").textContent += " ⚠";
+      $("#nv").title = `decoding schemas are for actors v${SCHEMA.meta.actorsVersion} (nv ${SCHEMA.meta.networkVersions.join(", ")}); some types may not match`;
+    }
+    S.prefix = name === "mainnet" ? "f" : "t";
+    loadManifest();
+    renderActorHome();
+    return startChain(gen).then(() => { if (fromHash) applyHash(); else setHash(); });
+  }).catch(e => {
+    if (gen !== S.gen) return;
+    $("#live").className = "dot err";
+    $("#chain").replaceChildren(errNote(e, "connect"), el("div", { class: "note" },
+      "A Lotus node without CORS headers can't be called from the browser directly; run `filthy -node <url>` and pick “this server”."));
+  });
+}
+
+/* ---------- col 1: chain */
+const CHAIN_PAGE = 20;
+async function startChain(gen) {
+  const head = await rpc("ChainHead");
+  if (gen !== S.gen) return;
+  addTipsets([head]);
+  await loadOlder(CHAIN_PAGE - 1, gen);
+  schedulePoll();
+}
+function remember(ts) { const k = JSON.stringify(ts.Cids); if (!S.byKey.has(k)) S.byKey.set(k, ts); return S.byKey.get(k); }
+function addTipsets(list) {
+  let changed = false;
+  for (const ts of list) {
+    const k = JSON.stringify(ts.Cids);
+    if (S.chain.some(t => JSON.stringify(t.Cids) === k)) continue;
+    remember(ts); S.chain.push(ts); changed = true; ts._new = !!S.head;
+  }
+  S.chain.sort((a, b) => b.Height - a.Height);
+  if (S.chain.length && (!S.head || S.chain[0].Height > S.head.Height)) S.head = S.chain[0];
+  if (changed) renderChain();
+}
+async function loadOlder(n, gen = S.gen) {
+  let cur = S.chain[S.chain.length - 1];
+  const out = [];
+  for (let i = 0; i < n && cur && cur.Height > 0; i++) {
+    let p;
+    try { p = await rpc("ChainGetTipSet", [parents(cur)], { cached: true }); }
+    catch (e) { if (gen === S.gen) $("#chain").append(errNote(e, "older tipsets")); break; }
+    if (gen !== S.gen) return;
+    out.push(p); cur = p;
+  }
+  addTipsets(out);
+}
+function schedulePoll() {
+  clearTimeout(S.pollTimer);
+  const gen = S.gen;
+  S.pollTimer = setTimeout(async () => {
+    if (gen !== S.gen) return;
+    if (!S.paused) {
+      try {
+        const h = await rpc("ChainHead");
+        if (gen !== S.gen) return;
+        $("#live").className = "dot live";
+        const top = S.chain[0];
+        if (!top || JSON.stringify(h.Cids) !== JSON.stringify(top.Cids)) {
+          // walk back to what we have (bounded), handling small reorgs by just re-adding
+          const fresh = [h]; let cur = h;
+          for (let i = 0; i < CHAIN_PAGE && top && cur.Height > top.Height + 1; i++) {
+            cur = await rpc("ChainGetTipSet", [parents(cur)], { cached: true }); fresh.push(cur);
+          }
+          if (top && h.Height <= top.Height) S.chain = S.chain.filter(t => t.Height < h.Height); // reorg at tip
+          addTipsets(fresh);
+          // the previously-newest tipset now has a child: refresh its receipts if it's open
+          if (S.sel && !S.sel._child && !S.msg) renderTipset(S.sel);
+        }
+      } catch (e) { $("#live").className = "dot err"; $("#live").title = e.message; }
+    }
+    schedulePoll();
+  }, 6000);
+}
+function childOf(ts) {
+  const k = JSON.stringify(ts.Cids);
+  return S.chain.find(t => JSON.stringify(parents(t)) === k) || null;
+}
+function renderChain() {
+  const box = $("#chain");
+  const frag = document.createDocumentFragment();
+  let prev = null;
+  for (const ts of S.chain) {
+    if (prev && prev.Height - ts.Height > 1) {
+      const n = prev.Height - ts.Height - 1;
+      frag.append(el("div", { class: "gap" }, `${n} null round${n > 1 ? "s" : ""}`));
+    }
+    frag.append(chainRow(ts));
+    prev = ts;
+  }
+  frag.append(el("div", { class: "pad" }, el("button", { onclick: e => { e.target.disabled = true; e.target.textContent = "loading…"; loadOlder(CHAIN_PAGE); } }, `load ${CHAIN_PAGE} older`)));
+  box.replaceChildren(frag);
+  $("#headh").textContent = S.head ? "#" + S.head.Height.toLocaleString("en-US") : "";
+}
+function chainRow(ts) {
+  const b0 = ts.Blocks[0];
+  const miners = ts.Blocks.map(b => b.Miner);
+  const sel = S.sel && JSON.stringify(S.sel.Cids) === JSON.stringify(ts.Cids);
+  const cnt = el("span", { class: "muted mono" }, ts._nmsg != null ? ts._nmsg + " msg" : "");
+  const row = el("div", { class: "ts" + (sel ? " sel" : "") + (ts._new ? " new" : ""), onclick: () => selectTipset(ts) },
+    el("span", { class: "h" }, ts.Height.toLocaleString("en-US")),
+    el("span", { class: "muted" }, `${ts.Blocks.length} blk`),
+    el("span", { class: "muted age", "data-t": b0.Timestamp }, ago(b0.Timestamp)),
+    el("div", { class: "meta" }, cnt, "  ", miners.join(" ")));
+  ts._new = false;
+  if (ts._nmsg == null) {
+    rpc("ChainGetMessagesInTipset", [ts.Cids], { cached: true }).then(m => { ts._nmsg = (m || []).length; cnt.textContent = ts._nmsg + " msg"; }).catch(() => {});
+  }
+  return row;
+}
+setInterval(() => document.querySelectorAll(".age[data-t]").forEach(e => e.textContent = ago(+e.dataset.t)), 1000);
+
+/* ---------- col 2: tipset + messages */
+async function selectTipset(ts, { keepMsg = false } = {}) {
+  S.sel = remember(ts);
+  if (!keepMsg) S.msg = null;
+  renderChainSelection();
+  showCol("c2");
+  setHash();
+  if (S.msg) return renderMessage(S.msg);
+  return renderTipset(ts);
+}
+// The list is small; re-rendering it keeps the selection mark right.
+const renderChainSelection = () => renderChain();
+async function findChild(ts) {
+  const c = childOf(ts);
+  if (c) return c;
+  if (S.head && ts.Height >= S.head.Height) return null;
+  for (let h = ts.Height + 1; h <= ts.Height + 20 && (!S.head || h <= S.head.Height); h++) {
+    const t = await rpc("ChainGetTipSetByHeight", [h, null], { cached: true });
+    if (t.Height > ts.Height) return JSON.stringify(parents(t)) === JSON.stringify(ts.Cids) ? remember(t) : null;
+  }
+  return null;
+}
+async function tipsetMessages(ts) {
+  // Messages with receipts, if the tipset has a child yet. Receipts come from the child.
+  const child = await findChild(ts);
+  ts._child = !!child;
+  if (child) {
+    const b = child.Cids[0];
+    const [msgs, rcpts] = await Promise.all([
+      rpc("ChainGetParentMessages", [b], { cached: true }),
+      rpc("ChainGetParentReceipts", [b], { cached: true })]);
+    return (msgs || []).map((m, i) => ({ ...m, Receipt: (rcpts || [])[i] || null, TipSet: ts }));
+  }
+  const msgs = await rpc("ChainGetMessagesInTipset", [ts.Cids], { cached: false });
+  return (msgs || []).map(m => ({ ...m, Receipt: null, TipSet: ts }));
+}
+async function renderTipset(ts) {
+  const gen = S.gen;
+  const box = $("#tipset");
+  const b0 = ts.Blocks[0];
+  const blocks = el("table", null,
+    el("tr", null, el("th", null, "block"), el("th", null, "miner"), el("th", { class: "num" }, "wins"), el("th", { class: "num" }, "msgs")),
+    ts.Blocks.map((b, i) => {
+      const n = el("td", { class: "num muted" }, "");
+      rpc("ChainGetBlockMessages", [ts.Cids[i]], { cached: true }).then(m => n.textContent = (m.BlsMessages || []).length + (m.SecpkMessages || []).length).catch(() => {});
+      return el("tr", null, el("td", { class: "cid", title: ts.Cids[i]["/"] }, short(ts.Cids[i]["/"], 10, 6)),
+        el("td", null, addrLink(b.Miner)), el("td", { class: "num" }, b.ElectionProof ? b.ElectionProof.WinCount : "—"), n);
+    }));
+  const head = el("div", { class: "card" },
+    el("h3", null, `Tipset ${ts.Height.toLocaleString("en-US")}`, el("span", { class: "r muted" }, new Date(b0.Timestamp * 1000).toLocaleString())),
+    el("div", { class: "in" },
+      el("dl", { class: "kv" },
+        el("dt", null, "base fee"), el("dd", { class: "mono" }, `${b0.ParentBaseFee} attoFIL/gas`),
+        el("dt", null, "parent weight"), el("dd", { class: "mono" }, b0.ParentWeight),
+        el("dt", null, "parent state"), el("dd", { class: "cid" }, cidLink(b0.ParentStateRoot)),
+        el("dt", null, "parents"), el("dd", null, el("span", { class: "link mono", onclick: () => rpc("ChainGetTipSet", [parents(ts)], { cached: true }).then(t => selectTipset(t)) }, `← parent (${parents(ts).length} block${parents(ts).length > 1 ? "s" : ""})`))),
+      el("div", { class: "scrollx", style: "margin-top:8px" }, blocks)));
+  const msgCard = el("div", { class: "card" }, el("h3", null, "Messages", el("span", { class: "r muted spin" }, "loading")));
+  box.replaceChildren(head, msgCard);
+  box.scrollTop = 0;
+  let msgs;
+  try { msgs = await tipsetMessages(ts); }
+  catch (e) { if (gen === S.gen) msgCard.replaceChildren(el("h3", null, "Messages"), errNote(e, "messages")); return; }
+  if (gen !== S.gen || S.sel !== ts || S.msg) return;
+  ts._nmsg = msgs.length;
+  msgCard.replaceChildren(...messageTable(msgs, ts._child ? "" : "receipts pending: this tipset has no child yet"));
+}
+function messageTable(msgs, note, title = "Messages") {
+  const filter = el("input", { placeholder: "filter", size: 14 });
+  const rows = msgs.map(m => {
+    const M = m.Message, R = m.Receipt;
+    const meth = el("td", null, methodName(null, M.Method));
+    if (M.Method !== 0 && M.Method < 1 << 24) actorCode(M.To).then(t => { meth.textContent = methodName(t, M.Method); if (t) meth.title = t; });
+    const exit = R == null ? el("td", { class: "muted" }, "…") :
+      el("td", { class: R.ExitCode === 0 ? "ok" : "bad", title: EXIT[R.ExitCode] || "" }, R.ExitCode === 0 ? "ok" : String(R.ExitCode));
+    const cid = (m.Cid || m.CID)["/"];
+    const tr = el("tr", { class: "click", onclick: () => openMessage({ cid, entry: m }) },
+      el("td", { class: "cid", title: cid }, short(cid, 6, 4)),
+      el("td", { class: "addr" }, short(M.From, 10, 4)), el("td", { class: "addr" }, short(M.To, 10, 4)),
+      meth, el("td", { class: "num" }, M.Value === "0" ? el("span", { class: "muted" }, "0") : fil(M.Value)),
+      exit, el("td", { class: "num muted" }, R ? Number(R.GasUsed).toLocaleString("en-US") : ""));
+    tr._text = [cid, M.From, M.To, M.Method].join(" ").toLowerCase();
+    tr._meth = meth;
+    return tr;
+  });
+  const tbody = el("tbody", null, rows.slice(0, 500));
+  filter.addEventListener("input", () => {
+    const q = filter.value.trim().toLowerCase();
+    const hit = rows.filter(r => !q || r._text.includes(q) || r._meth.textContent.toLowerCase().includes(q));
+    tbody.replaceChildren(...hit.slice(0, 500));
+  });
+  return [
+    el("h3", null, `${title} `, el("span", { class: "chip" }, msgs.length), el("span", { class: "r" }, filter)),
+    note ? el("div", { class: "note" }, note) : null,
+    msgs.length ? el("div", { class: "scrollx" }, el("table", null,
+      el("thead", null, el("tr", null, ["cid", "from", "to", "method", "value", "exit", "gas"].map((h, i) => el("th", { class: i === 4 || i === 6 ? "num" : "" }, h)))), tbody,
+      msgs.length > 500 ? el("tfoot", null, el("tr", null, el("td", { colspan: 7, class: "muted" }, `showing 500 of ${msgs.length}; use the filter`))) : null))
+      : el("div", { class: "empty" }, "no messages"),
+  ].filter(Boolean);
+}
+async function openMessage({ cid, entry }) {
+  S.msg = { cid, entry };
+  setHash();
+  showCol("c2");
+  return renderMessage(S.msg);
+}
+async function renderMessage({ cid, entry }) {
+  const gen = S.gen;
+  const box = $("#tipset");
+  const back = S.sel ? el("span", { class: "link", onclick: () => { S.msg = null; setHash(); renderTipset(S.sel); } }, `← tipset ${S.sel.Height.toLocaleString("en-US")}`) : el("span", { class: "muted" }, "message");
+  box.replaceChildren(el("div", { class: "crumbs" }, back, el("span", { class: "muted" }, "›"), el("span", { class: "mono" }, short(cid, 12, 8))),
+    el("div", { class: "empty spin" }, "loading"));
+  box.scrollTop = 0;
+  let M = entry && entry.Message, R = entry && entry.Receipt, lookup = null, retDec = null, height = entry && entry.TipSet && entry.TipSet.Height;
+  try {
+    if (!M) M = await rpc("ChainGetMessage", [{ "/": cid }], { cached: true });
+    if (!R) {
+      lookup = await rpc("StateSearchMsg", [null, { "/": cid }, -1, true]).catch(() => rpc("StateSearchMsg", [null, { "/": cid }, 20160, true]));
+      if (lookup) { R = lookup.Receipt; retDec = lookup.ReturnDec; height = lookup.Height; }
+    }
+  } catch (e) {
+    if (gen === S.gen) box.replaceChildren(box.firstChild, errNote(e, "message " + short(cid))); return;
+  }
+  if (gen !== S.gen || !S.msg || S.msg.cid !== cid) return;
+  const toType = await actorCode(M.To);
+  const name = methodName(toType, M.Method);
+  const cards = [];
+  cards.push(el("div", { class: "card" },
+    el("h3", null, name, el("span", { class: "chip" }, toType || "?"), el("span", { class: "r" },
+      R == null ? el("span", { class: "muted" }, "not executed yet") :
+      el("span", { class: R.ExitCode === 0 ? "ok" : "bad" }, `exit ${R.ExitCode} ${EXIT[R.ExitCode] || ""}`))),
+    el("div", { class: "in" }, el("dl", { class: "kv" },
+      el("dt", null, "cid"), el("dd", { class: "cid" }, cid),
+      el("dt", null, "from"), el("dd", null, addrLink(M.From)),
+      el("dt", null, "to"), el("dd", null, addrLink(M.To)),
+      el("dt", null, "value"), el("dd", { class: "mono" }, fil(M.Value, 18), el("span", { class: "muted" }, `  ${M.Value} attoFIL`)),
+      el("dt", null, "method"), el("dd", { class: "mono" }, `${name} (${M.Method})`),
+      el("dt", null, "nonce"), el("dd", { class: "mono" }, M.Nonce),
+      el("dt", null, "gas"), el("dd", { class: "mono" }, `limit ${Number(M.GasLimit).toLocaleString("en-US")} · feecap ${M.GasFeeCap} · premium ${M.GasPremium}` + (R ? ` · used ${Number(R.GasUsed).toLocaleString("en-US")}` : "")),
+      height != null ? [el("dt", null, "included in"), el("dd", null, el("span", { class: "link mono", onclick: () => gotoHeight(height, true) }, `tipset ${height}`), el("span", { class: "muted" }, " (executed in the next)"))] : null))));
+
+  // params
+  const pc = el("div", { class: "card" }, el("h3", null, "Params"), el("div", { class: "in" }, el("span", { class: "muted spin" }, "decoding")));
+  cards.push(pc);
+  // return + events
+  const mi = methodInfo(toType, M.Method);
+  const retView = () => {
+    if (retDec != null) return tree(retDec);
+    const b = b64ToBytes(R.Return || "");
+    if (!b.length) return el("span", { class: "muted" }, "empty");
+    return mi ? typedView(mi[2], b) : rawView(R.Return);
+  };
+  const rc = R ? el("div", { class: "card" }, el("h3", null, "Return"), el("div", { class: "in" }, retView())) : null;
+  if (rc) cards.push(rc);
+  const ec = R && R.EventsRoot ? el("div", { class: "card" }, el("h3", null, "Events"), el("div", { class: "in" }, el("span", { class: "muted spin" }, "loading"))) : null;
+  if (ec) cards.push(ec);
+  cards.push(el("div", { class: "card" }, el("h3", null, "Raw message"), el("div", { class: "in" }, tree(M, 0))));
+  box.replaceChildren(box.firstChild, ...cards);
+
+  if (!M.Params) pc.lastChild.replaceChildren(el("span", { class: "muted" }, "none"));
+  else {
+    const tsk = entry && entry.TipSet ? entry.TipSet.Cids : null;
+    const local = () => mi ? typedView(mi[1], b64ToBytes(M.Params)) : rawView(M.Params);
+    rpc("StateDecodeParams", [M.To, M.Method, M.Params, tsk], { cached: true }).then(d => {
+      if (typeof d !== "string") return pc.lastChild.replaceChildren(tree(d));
+      pc.lastChild.replaceChildren(mi && toType !== "evm" ? local() : rawView(d, "node returned the params undecoded (e.g. EVM calldata)"));
+    }).catch(e => pc.lastChild.replaceChildren(el("div", { class: "muted", style: "margin-bottom:4px" }, `node could not decode (${e.message}); decoded here`), local()));
+  }
+  if (ec) rpc("ChainGetEvents", [R.EventsRoot], { cached: true }).then(evs => {
+    evs = evs || [];
+    if (!evs.length) return ec.lastChild.replaceChildren(el("span", { class: "muted" }, "none"));
+    ec.lastChild.replaceChildren(...evs.map(eventView));
+  }).catch(e => ec.lastChild.replaceChildren(errNote(e, "events")));
+}
+function eventView(ev, i) {
+  const val = x => {
+    const b = b64ToBytes(x.Value);
+    return x.Codec === 0x55 ? "0x" + hex(b) : JSON.stringify(cborSafe(b));
+  };
+  const rows = (ev.Entries || []).map(x => el("tr", null,
+    el("td", { class: "mono" }, x.Key),
+    el("td", { class: "mono", style: "white-space:normal;word-break:break-all" }, val(x))));
+  return el("div", { style: "margin-bottom:8px" },
+    el("div", { class: "muted" }, `#${i} emitter `, addrLink(S.prefix + "0" + ev.Emitter)),
+    el("table", null, rows));
+}
+function cborSafe(b) { try { return jsonable(cborDecode(b)); } catch { return "0x" + hex(b); } }
+// CBOR bytes decoded against a schema ref, with a toggle to the raw view.
+function typedView(ref, bytes, openDepth = 2) {
+  if (!bytes.length) return el("span", { class: "muted" }, "empty");
+  let generic;
+  try { generic = cborDecode(bytes); } catch (e) { return rawBytesView(bytes, "not CBOR: " + e.message); }
+  const typed = decodeTyped(ref, generic, S.prefix);
+  const box = el("div");
+  const show = raw => box.replaceChildren(
+    el("div", { class: "muted", style: "margin-bottom:4px" }, el("span", { class: "chip" }, refLabel(ref)), " ",
+      el("span", { class: "link", onclick: () => show(!raw) }, raw ? "show typed" : "show raw")),
+    raw ? rawBytesView(bytes) : tree(typed, openDepth));
+  show(false);
+  return box;
+}
+// base64 CBOR (or raw) -> hex + decoded CBOR tree when it parses.
+function rawView(b64, note) { return rawBytesView(b64ToBytes(b64), note); }
+function rawBytesView(b, note) {
+  if (!b.length) return el("span", { class: "muted" }, "empty");
+  let dec = null; try { dec = cborDecode(b); } catch {}
+  return el("div", null, note ? el("div", { class: "muted", style: "margin-bottom:4px" }, note) : null,
+    dec != null && !(dec && dec.$trailing) ? el("div", { style: "margin-bottom:6px" }, el("div", { class: "muted" }, "CBOR:"), tree(jsonable(dec))) : null,
+    el("div", { class: "muted" }, `${b.length} bytes:`), el("pre", { class: "hex mono" }, "0x" + hex(b)));
+}
+async function searchMessage(cid) {
+  cid = cid.trim(); if (!cid) return;
+  S.msg = { cid, entry: null }; S.sel = S.sel || null;
+  try {
+    const l = await rpc("StateSearchMsg", [null, { "/": cid }, -1, true]).catch(() => null);
+    if (l && l.TipSet) { const ts = await rpc("ChainGetTipSet", [l.TipSet], { cached: true }); S.sel = remember(ts); renderChain(); }
+  } catch {}
+  setHash(); showCol("c2");
+  renderMessage(S.msg);
+}
+async function showMempool() {
+  S.msg = null;
+  const box = $("#tipset");
+  box.replaceChildren(el("div", { class: "empty spin" }, "loading mempool"));
+  try {
+    const p = await rpc("MpoolPending", [null]);
+    const msgs = (p || []).map(s => ({ Cid: s.CID || s.Cid, Message: s.Message, Receipt: null }));
+    const card = el("div", { class: "card" }, ...messageTable(msgs, "pending messages; not on chain yet", "Mempool"));
+    box.replaceChildren(el("div", { class: "crumbs" }, S.sel ? el("span", { class: "link", onclick: () => renderTipset(S.sel) }, `← tipset ${S.sel.Height}`) : null, el("span", null, "mempool")), card);
+  } catch (e) { box.replaceChildren(errNote(e, "mempool")); }
+}
+async function gotoHeight(h, select = true) {
+  h = Number(h); if (!Number.isFinite(h) || h < 0) return;
+  try {
+    const ts = await rpc("ChainGetTipSetByHeight", [h, null], { cached: true });
+    if (select) await selectTipset(ts, { keepMsg: false });
+    if (ts.Height !== h) $("#tipset").prepend(el("div", { class: "note" }, `height ${h} is a null round; showing ${ts.Height}`));
+  } catch (e) { $("#tipset").replaceChildren(errNote(e, `height ${h}`)); showCol("c2"); }
+}
+
+/* ---------- col 3: actors */
+const SINGLETONS = [["0", "system"], ["1", "init"], ["2", "reward"], ["3", "cron"], ["4", "power"], ["5", "market"],
+  ["6", "verifreg"], ["7", "datacap"], ["10", "eam"], ["99", "burnt funds"]];
+let actorHist = [], actorPos = -1;
+function renderActorHome() {
+  const q = el("div", { class: "quick" }, SINGLETONS.map(([id, n]) => el("span", { class: "chip", onclick: () => openActor(S.prefix + "0" + id) }, `${S.prefix}0${id} ${n}`)));
+  const minersBox = el("div");
+  const btn = el("button", { onclick: () => listMiners(minersBox, btn) }, "list miners");
+  $("#actor").replaceChildren(el("div", { class: "card" }, el("h3", null, "Built-in singletons"), el("div", { class: "in" }, q)),
+    el("div", { class: "card" }, el("h3", null, "Miners", el("span", { class: "r" }, btn)), el("div", { class: "in" }, minersBox,
+      el("div", { class: "muted" }, "From StateListMiners. Click a miner, a tipset's block miner, or any address in a message."))));
+}
+async function listMiners(box, btn) {
+  btn.disabled = true; box.replaceChildren(el("span", { class: "muted spin" }, "loading"));
+  try {
+    const ms = (await rpc("StateListMiners", [null], { cached: true })) || [];
+    ms.sort((a, b) => Number(a.slice(2)) - Number(b.slice(2)));
+    const f = el("input", { placeholder: `filter ${ms.length} miners`, size: 18 });
+    const list = el("div", { class: "quick", style: "margin-top:6px;max-height:300px;overflow:auto" });
+    const draw = () => { const q = f.value.trim(); list.replaceChildren(...ms.filter(m => !q || m.includes(q)).slice(0, 400).map(m => el("span", { class: "chip mono", onclick: () => openActor(m) }, m))); };
+    f.addEventListener("input", draw); draw();
+    box.replaceChildren(f, list);
+  } catch (e) { box.replaceChildren(errNote(e, "miners")); }
+  btn.disabled = false;
+}
+function addrLink(a) {
+  if (!a) return el("span", { class: "muted" }, "—");
+  return el("span", { class: "link addr", title: a, onclick: ev => { ev.stopPropagation(); openActor(a); } }, a.length > 24 ? short(a, 12, 6) : a);
+}
+function cidLink(c, hint) {
+  const s = c && (c["/"] || c);
+  return el("span", { class: "link cid", title: s + (hint ? "\n" + refLabel(hint) : ""), onclick: ev => { ev.stopPropagation(); openObject(s, { hint }); } }, short(s, 10, 8));
+}
+function actorTsk() { return S.actorAt && S.sel ? S.sel.Cids : null; }
+function openActor(addr, { push = true } = {}) {
+  addr = (addr || "").trim(); if (!addr) return;
+  if (push) { actorHist = actorHist.slice(0, actorPos + 1); actorHist.push({ addr }); actorPos = actorHist.length - 1; }
+  $("#addr").value = addr;
+  setHash(); showCol("c3");
+  return renderActor(addr);
+}
+function openObject(cid, { hint = null, push = true } = {}) {
+  if (push) { actorHist = actorHist.slice(0, actorPos + 1); actorHist.push({ obj: cid, hint }); actorPos = actorHist.length - 1; }
+  showCol("c3");
+  const box = $("#actor"), gen = S.gen, me = actorPos;
+  box.replaceChildren(actorNav(), el("div", { class: "empty spin" }, "reading object"));
+  const done = (...cards) => { if (gen === S.gen && actorPos === me) box.replaceChildren(actorNav(), ...cards); };
+  const title = t => el("h3", null, t, el("span", { class: "r cid muted", title: cid }, short(cid, 12, 8)));
+  if (hint && (hint.k === "amt" || hint.k === "hamt")) return renderCollection(cid, hint, done, title);
+  rpc("ChainReadObj", [{ "/": cid }], { cached: true }).then(raw => {
+    if (!hint) return done(el("div", { class: "card" }, title("IPLD object"), el("div", { class: "in" }, rawView(raw))));
+    const bytes = b64ToBytes(raw);
+    let body;
+    if (hint.k === "raw") body = el("div", null, el("div", { class: "muted" }, `${bytes.length.toLocaleString("en-US")} bytes`), el("pre", { class: "hex mono" }, "0x" + hex(bytes)));
+    else if (hint.k === "bitfield") body = el("div", { class: "mono" }, bitfieldText(rleDecode(bytesOf(cborDecode(bytes))), 500));
+    else if (hint.k === "manifest") body = el("table", null, cborDecode(bytes).map(([n, c]) => el("tr", null, el("td", null, n), el("td", null, cidLink(c["/"])))));
+    else body = typedView(hint.v, bytes);
+    done(el("div", { class: "card" }, title(hint.k === "obj" ? refLabel(hint.v) : hint.k), el("div", { class: "in" }, body)));
+  }).catch(e => done(errNote(e, "ChainReadObj")));
+}
+// A HAMT or AMT as a paged table, walked lazily; lookup by key/index.
+async function renderCollection(cid, hint, done, title) {
+  const read = c => rpc("ChainReadObj", [{ "/": c }], { cached: true }).then(b => cborDecode(b64ToBytes(b)));
+  const nested = hint.v && typeof hint.v === "object" && !Array.isArray(hint.v);
+  const isSet = hint.v === "empty";
+  const decodeVal = raw => nested ? (isLink(raw) ? { "/": raw["/"], $hint: hint.v } : jsonable(raw)) : isSet ? null : decodeTyped(hint.v, raw, S.prefix);
+  const keyStr = k => hint.k === "amt" ? String(k) : (() => { try { return hamtKeyString(hint.key, k, S.prefix); } catch { return "0x" + hex(k); } })();
+  let iter, amtRoot = null;
+  try {
+    if (hint.k === "amt") { amtRoot = await amtOpen(cid, read); iter = amtEntries(amtRoot, read); }
+    else iter = hamtEntries(cid, read);
+  } catch (e) { return done(errNote(e, refLabel(hint))); }
+  const vt = !nested && typeof hint.v === "string" && SCHEMA.types[hint.v];
+  const cols = vt && vt.e !== "x" ? vt.f.map(f => f[0]) : null;
+  const ncol = 1 + (cols ? cols.length : isSet ? 0 : 1);
+  const thead = el("tr", null, el("th", null, hint.k === "amt" ? "index" : "key"), cols ? cols.map(c => el("th", null, c)) : isSet ? null : el("th", null, "value"));
+  const tbody = el("tbody");
+  const addRow = (k, raw) => {
+    const v = decodeVal(raw);
+    const detail = el("tr", { style: "display:none" }, el("td", { colspan: ncol, style: "white-space:normal" }));
+    const toggle = () => { detail.style.display = detail.style.display ? "" : "none"; if (!detail.firstChild.firstChild) detail.firstChild.append(tree(v, 2)); };
+    const isA = hint.key === "addr" || hint.key === "actorid";
+    const tr = el("tr", null, el("td", { class: "mono" }, isSet || (!cols && (v == null || typeof v !== "object")) ? null : el("span", { class: "link", onclick: toggle }, "▸ "), isA ? addrLink(k) : k));
+    if (cols && v && !v.$mismatch) cols.forEach(c => tr.append(el("td", null, cell(c, v[c], toggle))));
+    else if (cols || !isSet) tr.append(el("td", { colspan: cols ? cols.length : 1 }, cell(null, v, toggle, hint.unit)));
+    tbody.append(tr, detail);
+  };
+  const more = el("button", null, "load 50 more"), status = el("span", { class: "muted" });
+  let shown = 0, finished = false;
+  const page = async n => {
+    more.disabled = true; status.textContent = " loading…";
+    try {
+      for (let i = 0; i < n; i++) {
+        const r = await iter.next();
+        if (r.done) { finished = true; break; }
+        addRow(keyStr(r.value[0]), r.value[1]); shown++;
+      }
+    } catch (e) { tbody.append(el("tr", null, el("td", { colspan: ncol }, errNote(e, "walk")))); finished = true; }
+    if (finished) more.remove();
+    more.disabled = false;
+    status.textContent = ` ${shown.toLocaleString("en-US")}${amtRoot ? " of " + amtRoot.count.toLocaleString("en-US") : ""} shown${finished ? "" : ""}`;
+  };
+  more.addEventListener("click", () => page(50));
+  const lk = el("input", { placeholder: hint.k === "amt" ? "index" : `key (${hint.key})`, size: 24, class: "mono" });
+  const lkOut = el("div");
+  lk.addEventListener("keydown", async e => {
+    if (e.key !== "Enter") return;
+    const q = lk.value.trim();
+    if (!q) return lkOut.replaceChildren();
+    lkOut.replaceChildren(el("span", { class: "muted spin" }, "looking up"));
+    try {
+      let raw;
+      if (hint.k === "amt") raw = await amtGet(amtRoot, Number(q), read);
+      else {
+        if (!globalThis.crypto || !crypto.subtle) throw new Error("HAMT lookup needs a secure context (http://localhost or https)");
+        raw = await hamtGet(cid, hamtKeyBytes(hint.key, q), 5, read);
+      }
+      lkOut.replaceChildren(raw === undefined ? el("div", { class: "note" }, `${q}: not found`) :
+        el("div", { class: "card", style: "margin:8px 0" }, el("h3", null, q), el("div", { class: "in" }, tree(decodeVal(raw), 2))));
+    } catch (err) { lkOut.replaceChildren(errNote(err, "lookup")); }
+  });
+  done(el("div", { class: "card" }, title(refLabel(hint)), el("div", { class: "in" },
+    el("dl", { class: "kv" },
+      amtRoot ? [el("dt", null, "entries"), el("dd", { class: "mono" }, amtRoot.count.toLocaleString("en-US"))] : null,
+      el("dt", null, hint.k === "amt" ? "get index" : "get key"), el("dd", null, lk)),
+    lkOut,
+    el("div", { class: "scrollx", style: "margin-top:8px" }, el("table", null, el("thead", null, thead), tbody)),
+    el("div", { style: "margin-top:6px" }, more, status))));
+  await page(50);
+}
+// A big int in its unit: FIL (atto), bytes, or datacap tokens (10^18 per byte).
+function amount(v, unit) {
+  if (unit === "fil") return fil(v, 6);
+  if (unit === "bytes") return bytesFmt(v);
+  if (unit === "datacap") return bytesFmt(BigInt(v) / 10n ** 18n) + " datacap";
+  return v;
+}
+// One compact table cell for a decoded value.
+function cell(k, v, open, unit) {
+  if (v == null) return el("span", { class: "muted" }, "—");
+  if (isCidLink(v)) return cidLink(v["/"], v.$hint);
+  if (v.$bitfield) return el("span", { class: "mono", title: bitfieldText(v.$bitfield, 200) }, bitfieldText(v.$bitfield, 3));
+  if (v.$mismatch) return el("span", { class: "link bad", title: v.$mismatch, onclick: open }, "≠ schema");
+  if (typeof v === "object") return el("span", { class: "link mono", onclick: open }, Array.isArray(v) ? `[${v.length}]` : `{${Object.keys(v).length}}`);
+  if (isAddr(v)) return addrLink(v);
+  if (unit && typeof v === "string" && /^-?\d+$/.test(v)) return el("span", { class: "mono", title: v }, amount(v, unit));
+  if (k && typeof v === "string" && /^-?\d{6,}$/.test(v) && FILKEY.test(k)) return el("span", { class: "mono", title: v + " attoFIL" }, fil(v, 6));
+  const str = String(v);
+  return el("span", { class: "mono", title: str.length > 40 ? str : null }, str.length > 40 ? short(str, 18, 8) : str);
+}
+function actorNav() {
+  const go = d => { actorPos += d; const h = actorHist[actorPos]; if (h.obj) openObject(h.obj, { hint: h.hint, push: false }); else openActor(h.addr, { push: false }); };
+  return el("div", { class: "crumbs" },
+    el("button", { disabled: actorPos <= 0, onclick: () => go(-1) }, "←"),
+    el("button", { disabled: actorPos >= actorHist.length - 1, onclick: () => go(1) }, "→"),
+    el("span", { class: "link", onclick: () => { $("#addr").value = ""; setHash(); renderActorHome(); } }, "home"),
+    el("span", { class: "muted", style: "margin-left:auto" }, S.actorAt && S.sel ? `at tipset ${S.sel.Height}` : "at head"));
+}
+async function renderActor(input) {
+  const gen = S.gen;
+  const box = $("#actor");
+  box.replaceChildren(actorNav(), el("div", { class: "empty spin" }, "loading " + input));
+  const tsk = actorTsk();
+  let addr = input;
+  try {
+    if (/^0x[0-9a-fA-F]{40}$/.test(input)) addr = await rpc("EthAddressToFilecoinAddress", [input], { cached: true });
+    const act = await rpc("StateGetActor", [addr, tsk]);
+    if (gen !== S.gen || $("#addr").value.trim() !== input) return;
+    const [type, id, st] = await Promise.all([actorType(act.Code), tryRpc("StateLookupID", [addr, tsk]), tryRpc("StateReadState", [addr, tsk])]);
+    if (gen !== S.gen || $("#addr").value.trim() !== input) return;
+    const idAddr = id && !id.$err ? id : null;
+    const ids = el("dl", { class: "kv" },
+      el("dt", null, "type"), el("dd", null, el("span", { class: "chip" }, type || "unknown"), " ", el("span", { class: "cid muted", title: act.Code["/"] }, short(act.Code["/"], 8, 6))),
+      el("dt", null, "balance"), el("dd", { class: "mono" }, fil(act.Balance, 18)),
+      el("dt", null, "nonce"), el("dd", { class: "mono" }, act.Nonce),
+      el("dt", null, "ID"), el("dd", { class: "addr" }, idAddr || "—"),
+      el("dt", null, "head"), el("dd", null, cidLink(act.Head)));
+    const extra = el("span"); ids.append(extra);
+    const cards = [el("div", { class: "card" }, el("h3", null, addr, el("span", { class: "r muted" }, input !== addr ? input : "")), el("div", { class: "in" }, ids))];
+    // other address forms
+    (async () => {
+      const add = (k, v) => { if (v && !v.$err && v !== addr) extra.append(el("dt", null, k), el("dd", { class: "addr" }, v)); };
+      if (act.DelegatedAddress) add("delegated", act.DelegatedAddress);
+      if (idAddr) add("robust", await tryRpc("StateLookupRobustAddress", [idAddr, tsk], { cached: true }));
+      if (type === "account") add("key", await tryRpc("StateAccountKey", [addr, tsk], { cached: true }));
+      const f4 = /^[ft]4/.test(addr) ? addr : act.DelegatedAddress; // an f4 maps to its real eth address; else the masked-ID form
+      add("eth", await tryRpc("FilecoinAddressToEthAddress", [f4 || idAddr || addr], { cached: true }));
+    })();
+    if (type === "storageminer") cards.push(minerCard(addr, tsk));
+    cards.push(el("div", { class: "card" }, el("h3", null, "State", el("span", { class: "r muted" }, "StateReadState")),
+      el("div", { class: "in" }, st && st.$err ? errNote(st.$err, "state") : st && st.State != null ? tree(annotate(SCHEMA.state[type], st.State), 1) : el("span", { class: "muted" }, "no state (this actor type keeps none)"))));
+    box.replaceChildren(actorNav(), ...cards);
+  } catch (e) {
+    if (gen === S.gen) box.replaceChildren(actorNav(), errNote(e, input));
+  }
+}
+function minerCard(addr, tsk) {
+  const inner = el("div", { class: "in" }, el("span", { class: "muted spin" }, "loading"));
+  Promise.all([tryRpc("StateMinerInfo", [addr, tsk]), tryRpc("StateMinerPower", [addr, tsk]), tryRpc("StateMinerSectorCount", [addr, tsk]),
+    tryRpc("StateMinerDeadlines", [addr, tsk]), tryRpc("StateMinerProvingDeadline", [addr, tsk]), tryRpc("StateMarketBalance", [addr, tsk])])
+  .then(([info, pow, sc, dls, pd, mb]) => {
+    const ok = x => x && !x.$err;
+    const kv = el("dl", { class: "kv" });
+    const row = (k, v) => kv.append(el("dt", null, k), el("dd", null, v));
+    if (ok(info)) {
+      row("owner", addrLink(info.Owner)); row("worker", addrLink(info.Worker));
+      if (info.Beneficiary && info.Beneficiary !== info.Owner) row("beneficiary", addrLink(info.Beneficiary));
+      if ((info.ControlAddresses || []).length) row("control", el("span", null, info.ControlAddresses.map(a => [addrLink(a), " "])));
+      row("sector size", el("span", { class: "mono" }, bytesFmt(info.SectorSize)));
+      row("window post", el("span", { class: "mono" }, `partition ${info.WindowPoStPartitionSectors} sectors · proof ${info.WindowPoStProofType}`));
+      if (info.PeerId) row("peer", el("span", { class: "mono" }, short(info.PeerId, 10, 8)));
+    } else if (info) kv.append(errNote(info.$err, "info"));
+    if (ok(pow)) {
+      const pct = (a, b) => { try { const A = BigInt(a), B = BigInt(b); return B ? (Number(A * 1000000n / B) / 10000).toFixed(4) + "%" : "—"; } catch { return "—"; } };
+      row("raw power", el("span", { class: "mono" }, `${bytesFmt(pow.MinerPower.RawBytePower)} (${pct(pow.MinerPower.RawBytePower, pow.TotalPower.RawBytePower)})`));
+      row("QA power", el("span", { class: "mono" }, `${bytesFmt(pow.MinerPower.QualityAdjPower)} (${pct(pow.MinerPower.QualityAdjPower, pow.TotalPower.QualityAdjPower)})`));
+      row("min power", pow.HasMinPower ? el("span", { class: "ok" }, "yes") : el("span", { class: "muted" }, "no"));
+    }
+    if (ok(sc)) row("sectors", el("span", { class: "mono" }, `live ${sc.Live} · active ${sc.Active} · faulty `, el("span", { class: sc.Faulty ? "bad" : "" }, sc.Faulty)));
+    if (ok(mb)) row("market escrow", el("span", { class: "mono" }, `${fil(mb.Escrow)} · locked ${fil(mb.Locked)}`));
+    let strip = null;
+    if (ok(dls)) {
+      const cur = ok(pd) ? pd.Index : -1;
+      strip = el("div", { style: "margin-top:8px" }, el("div", { class: "muted", style: "margin-bottom:4px" }, `deadlines (green: PoSt submitted this period${cur >= 0 ? `, outlined: open now (#${cur})` : ""})`),
+        el("div", { class: "dls" }, dls.map((d, i) => el("span", { class: (rleCount(d.PostSubmissions) ? "p" : "") + (i === cur ? " cur" : ""), title: `deadline ${i}: ${rleCount(d.PostSubmissions)} partitions proven` }))));
+    }
+    inner.replaceChildren(kv, strip || "");
+  });
+  return el("div", { class: "card" }, el("h3", null, "Miner"), inner);
+}
+
+/* ---------- JSON tree */
+const FILKEY = /balance|funds|pledge|collateral|deposit|reward|fee|value|locked|escrow|debt|amount|vesting|burn|supply|price|penalt/i;
+function tree(v, openDepth = 2) {
+  return el("div", { class: "tree" }, node(null, v, 0, openDepth));
+}
+function leaf(k, v) {
+  let val;
+  if (v === null || v === undefined) val = el("span", { class: "b" }, "null");
+  else if (typeof v === "boolean") val = el("span", { class: "b" }, String(v));
+  else if (typeof v === "number") val = el("span", { class: "n" }, String(v));
+  else if (isAddr(v)) val = addrLink(v);
+  else if (k === "PeerId" && /^0x[0-9a-f]+$/.test(v)) val = el("span", { class: "s", title: v }, base58(b64ToBytes(btoa(v.slice(2).match(/../g).map(x => String.fromCharCode(parseInt(x, 16))).join("")))));
+  else if (typeof v === "string") {
+    val = el("span", { class: /^-?\d+$/.test(v) ? "n" : "s" }, /^-?\d+$/.test(v) ? v : JSON.stringify(v.length > 300 ? v.slice(0, 300) + "…" : v));
+    if (k && FILKEY.test(k) && /^-?\d{6,}$/.test(v)) val = el("span", null, val, el("span", { class: "fil" }, fil(v, 6)));
+  } else val = String(v);
+  return el("div", { class: "row" }, k != null ? el("span", { class: "k" }, k + ": ") : null, val);
+}
+function node(k, v, depth, openDepth) {
+  const key = k != null ? el("span", { class: "k" }, k + ": ") : null;
+  if (isCidLink(v)) return el("div", { class: "row" }, key, cidLink(v["/"], v.$hint), v.$hint ? el("span", { class: "fil" }, refLabel(v.$hint.k === "obj" ? v.$hint.v : v.$hint)) : null);
+  if (v && v.$bitfield) return el("div", { class: "row" }, key, el("span", { class: "n" }, bitfieldText(v.$bitfield)));
+  if (v && v.$mismatch) {
+    const d = el("details", { open: true });
+    d.append(el("summary", null, key, el("span", { class: "chip bad", title: v.$mismatch }, "≠ schema"), el("span", { class: "fil" }, v.$mismatch)), node(null, v.$raw, depth + 1, openDepth));
+    return d;
+  }
+  if (v && typeof v === "object") {
+    const arr = Array.isArray(v);
+    const entries = arr ? v.map((x, i) => [i, x]) : Object.entries(v);
+    if (!entries.length) return leaf(k, arr ? "[]" : "{}");
+    const d = el("details", { open: depth < openDepth });
+    d.append(el("summary", null, k != null ? el("span", { class: "k" }, k + ": ") : null, el("span", { class: "muted" }, arr ? `[${entries.length}]` : `{${entries.length}}`)));
+    const LIMIT = 100;
+    const draw = n => entries.slice(0, n).forEach(([kk, x]) => d.append(node(kk, x, depth + 1, openDepth)));
+    draw(LIMIT);
+    if (entries.length > LIMIT) d.append(el("div", { class: "row link", onclick: e => { e.target.remove(); entries.slice(LIMIT).forEach(([kk, x]) => d.append(node(kk, x, depth + 1, openDepth))); } }, `show ${entries.length - LIMIT} more`));
+    return d;
+  }
+  return leaf(k, v);
+}
+
+/* ---------- hash state, tabs, controls */
+let applyingHash = false;
+function setHash() {
+  if (applyingHash) return;
+  const p = new URLSearchParams();
+  if (S.ep) p.set("ep", S.ep.id);
+  if (S.sel) p.set("ts", S.sel.Height);
+  if (S.msg) p.set("msg", S.msg.cid);
+  const a = $("#addr").value.trim(); if (a) p.set("actor", a);
+  const h = "#" + p.toString();
+  if (h !== location.hash) history.pushState(null, "", h);
+}
+async function applyHash() {
+  const p = new URLSearchParams(location.hash.slice(1));
+  if (p.get("ep") && S.ep && p.get("ep") !== S.ep.id && ALLOWED.has(p.get("ep"))) {
+    $("#ep").value = p.get("ep"); return switchEndpoint(p.get("ep"), true);
+  }
+  applyingHash = true;
+  try {
+    const ts = p.get("ts"), msg = p.get("msg"), actor = p.get("actor");
+    if (msg) { S.msg = { cid: msg, entry: null }; }
+    else S.msg = null;
+    if (ts) {
+      const t = await rpc("ChainGetTipSetByHeight", [Number(ts), null], { cached: true }).catch(() => null);
+      if (t) { S.sel = remember(t); renderChain(); }
+    }
+    if (S.msg) renderMessage(S.msg); else if (S.sel) renderTipset(S.sel);
+    if (actor) { $("#addr").value = actor; renderActor(actor); } else renderActorHome();
+  } finally { applyingHash = false; }
+}
+window.addEventListener("popstate", applyHash);
+function showCol(id) {
+  if (window.innerWidth > 900) return;
+  document.querySelectorAll(".col").forEach(c => c.classList.toggle("act", c.id === id));
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.col === id));
+}
+$("#tabs").addEventListener("click", e => { if (e.target.dataset.col) showCol(e.target.dataset.col); });
+$("#addr").addEventListener("keydown", e => { if (e.key === "Enter") openActor($("#addr").value); });
+$("#msgsearch").addEventListener("keydown", e => { if (e.key === "Enter") searchMessage($("#msgsearch").value); });
+$("#jump").addEventListener("keydown", e => { if (e.key === "Enter") gotoHeight($("#jump").value.replace(/[,_\s]/g, "")); });
+$("#mpool").addEventListener("click", () => { showCol("c2"); showMempool(); });
+$("#pause").addEventListener("click", e => { S.paused = !S.paused; e.target.classList.toggle("on", S.paused); e.target.textContent = S.paused ? "resume" : "pause"; $("#live").className = "dot" + (S.paused ? "" : " live"); });
+$("#atts").addEventListener("click", e => { S.actorAt = !S.actorAt; e.target.classList.toggle("on", S.actorAt); const a = $("#addr").value.trim(); if (a) renderActor(a); });
+
+initEndpoints();
+}
+</script>
+</body>
+</html>
