@@ -118,3 +118,34 @@ func TestFewAnyFallbacks(t *testing.T) {
 		t.Fatalf("%d types fell back to any; review the leaf list", len(g.warnings))
 	}
 }
+
+// Every byteKinds entry must land in the schema: the type is registered and the field carries the kind.
+func TestByteKinds(t *testing.T) {
+	s, _ := build(t)
+	for _, b := range byteKinds {
+		name := shortName(b.on)
+		raw, ok := s.Types[name]
+		if !ok {
+			t.Errorf("%s not registered", name)
+			continue
+		}
+		var ty struct{ F [][]any }
+		if err := json.Unmarshal(raw, &ty); err != nil {
+			t.Fatal(err)
+		}
+		found := false
+		for _, f := range ty.F {
+			if f[0] != b.field {
+				continue
+			}
+			found = true
+			ref, _ := json.Marshal(f[1])
+			if want := `"` + b.kind + `"`; string(ref) != want && string(ref) != `["list",`+want+`]` {
+				t.Errorf("%s.%s: ref %s, want %s", name, b.field, ref, b.kind)
+			}
+		}
+		if !found {
+			t.Errorf("%s.%s: field missing", name, b.field)
+		}
+	}
+}

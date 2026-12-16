@@ -528,7 +528,63 @@
   "key": "addr",
   "root": "bafy2bzacebmcicfiv3hesbffc3n24xxsdb3z3yidi56xvcxm6ilpbo6kqm22c"
  },
+ "multiaddrs": [
+  {
+   "hex": "04cb007107065dc1",
+   "str": "/ip4/203.0.113.7/tcp/24001"
+  },
+  {
+   "hex": "040000000091020000cd03",
+   "str": "/ip4/0.0.0.0/udp/0/quic-v1"
+  },
+  {
+   "hex": "2920010db80000000000000000000000010601bb",
+   "str": "/ip6/2001:db8::1/tcp/443"
+  },
+  {
+   "hex": "290000000000000000000000000000000091020fa1cd03d103d203221220c3ab8ff13720e8ad9047dd39466b3c8974e592c2fa383d4a3960714caef0c4f2",
+   "str": "/ip6/::/udp/4001/quic-v1/webtransport/certhash/uEiDDq4_xNyDorZBH3TlGazyJdOWSwvo4PUo5YHFMrvDE8g"
+  },
+  {
+   "hex": "29fe800000000000010000000000000002060001",
+   "str": "/ip6/fe80:0:0:1::2/tcp/1"
+  },
+  {
+   "hex": "2900000000000000000000ffff01020304060001",
+   "str": "/ip6/::ffff:1.2.3.4/tcp/1"
+  },
+  {
+   "hex": "360e73702e6578616d706c652e636f6d0601bbde03",
+   "str": "/dns4/sp.example.com/tcp/443/wss"
+  },
+  {
+   "hex": "350e73702e6578616d706c652e636f6d060050e003",
+   "str": "/dns/sp.example.com/tcp/80/http"
+  },
+  {
+   "hex": "380b6578616d706c652e636f6d",
+   "str": "/dnsaddr/example.com"
+  },
+  {
+   "hex": "04cb007107065dc1a50326002408011220b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9",
+   "str": "/ip4/203.0.113.7/tcp/24001/p2p/12D3KooWNKMrDqjbb5DQDdnKKs6KbjrxehxsdT6BL5fRAJSj7aPi"
+  },
+  {
+   "hex": "0401020304060001c003c1030b6578616d706c652e636f6ddd03",
+   "str": "/ip4/1.2.3.4/tcp/1/tls/sni/example.com/ws"
+  }
+ ],
  "typed": [
+  {
+   "expect": {
+    "Multiaddrs.0": "/ip4/203.0.113.7/tcp/24001",
+    "Multiaddrs.1": "/dns4/sp.example.com/tcp/443/wss",
+    "Multiaddrs.2": "0xdead",
+    "PeerId": "12D3KooWNKMrDqjbb5DQDdnKKs6KbjrxehxsdT6BL5fRAJSj7aPi"
+   },
+   "hex": "8e4300d2094300d30980f65826002408011220b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9834804cb007107065dc155360e73702e6578616d706c652e636f6d0601bbde0342dead00000000f64300d20983404000f6",
+   "ref": "miner.MinerInfo"
+  },
   {
    "expect": {
     "ChainCommitEpoch": 6619442,

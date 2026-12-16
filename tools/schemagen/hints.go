@@ -108,6 +108,57 @@ var hintSpecs = []fieldHint{
 	{T[evm.State](), "Bytecode", leaf("raw")},
 }
 
+// byteKinds names what a bytes field holds, for fields whose Go type is a plain []byte alias
+// (abi.PeerID, abi.Multiaddrs) and so can't be told apart by reflection. The page decodes
+// "peerid" as base58 and "multiaddr" as its /proto/value text form.
+var byteKinds = []struct {
+	on          reflect.Type
+	field, kind string
+}{
+	{T[miner.MinerInfo](), "PeerId", "peerid"},
+	{T[miner.MinerInfo](), "Multiaddrs", "multiaddr"},
+	{T[miner.ChangePeerIDParams](), "NewID", "peerid"},
+	{T[miner.ChangeMultiaddrsParams](), "NewMultiaddrs", "multiaddr"},
+	{T[miner.GetPeerIDReturn](), "PeerId", "peerid"},
+	{T[power.MinerConstructorParams](), "PeerId", "peerid"},
+	{T[power.MinerConstructorParams](), "Multiaddrs", "multiaddr"},
+	{T[power.CreateMinerParams](), "Peer", "peerid"},
+	{T[power.CreateMinerParams](), "Multiaddrs", "multiaddr"},
+}
+
+var bytesType = T[[]byte]()
+
+// byteKindRef returns the ref for a field listed in byteKinds: kind for []byte, ["list", kind] for [][]byte.
+func byteKindRef(on reflect.Type, f reflect.StructField) (any, bool, error) {
+	for _, b := range byteKinds {
+		if b.on != on || b.field != f.Name {
+			continue
+		}
+		switch {
+		case f.Type == bytesType:
+			return b.kind, true, nil
+		case f.Type.Kind() == reflect.Slice && f.Type.Elem() == bytesType:
+			return []any{"list", b.kind}, true, nil
+		}
+		return nil, false, fmt.Errorf("byte kind %s.%s: field is %s, not []byte or [][]byte", shortName(on), f.Name, f.Type)
+	}
+	return nil, false, nil
+}
+
+// checkByteKinds fails when a byteKinds entry names a field that doesn't exist or isn't bytes.
+func checkByteKinds() error {
+	for _, b := range byteKinds {
+		f, ok := b.on.FieldByName(b.field)
+		if !ok {
+			return fmt.Errorf("byte kind %s.%s: no such field", shortName(b.on), b.field)
+		}
+		if _, _, err := byteKindRef(b.on, f); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 var cidType = T[cid.Cid]()
 
 // checkHints validates every hint against the Go types and converts it to JSON form.

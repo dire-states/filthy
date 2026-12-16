@@ -9,7 +9,7 @@ import vm from "node:vm";
 const here = new URL(".", import.meta.url);
 const html = readFileSync(new URL("../../index.html", here), "utf8");
 const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
-const sandbox = { module: { exports: {} }, TextEncoder, TextDecoder, crypto, atob, console };
+const sandbox = { module: { exports: {} }, TextEncoder, TextDecoder, crypto, atob, btoa, console };
 vm.runInNewContext(script, sandbox);
 const L = sandbox.module.exports;
 const fx = JSON.parse(readFileSync(new URL("fixtures.json", here), "utf8"));
@@ -122,4 +122,10 @@ test("base58 peer IDs", () => {
   const pid = Uint8Array.from([0x00, 0x24, 0x08, 0x01, 0x12, 0x20, ...new Array(32).fill(0xb9)]);
   assert.match(L.base58(pid), /^12D3KooW/);
   assert.equal(L.base58(Uint8Array.from([0, 0, 1])), "112");
+});
+
+test("multiaddrs read like go-multiaddr prints them", () => {
+  for (const m of fx.multiaddrs) assert.equal(L.multiaddrString(fromHex(m.hex)), m.str);
+  for (const junk of ["", "dead", "04c0a8", "3503ff", "06"]) assert.throws(() => L.multiaddrString(fromHex(junk)), junk);
+  assert.equal(L.multiaddrOrHex(fromHex("dead")), "0xdead");
 });

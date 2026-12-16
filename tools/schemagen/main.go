@@ -192,7 +192,14 @@ func (g *gen) registerStruct(t reflect.Type) any {
 		if ty.Enc == "map" && tag != "" && tag != "optional" && tag != "transparent" {
 			fname = tag
 		}
-		ty.Fields = append(ty.Fields, Field{Name: fname, Ref: g.ref(f.Type), Optional: tag == "optional"})
+		ref, ok, err := byteKindRef(t, f)
+		if err != nil {
+			log.Fatal(err)
+		}
+		if !ok {
+			ref = g.ref(f.Type)
+		}
+		ty.Fields = append(ty.Fields, Field{Name: fname, Ref: ref, Optional: tag == "optional"})
 	}
 	return name
 }
@@ -274,6 +281,9 @@ func (g *gen) build() (*Schema, error) {
 		if a.state != nil {
 			s.State[a.name] = g.ref(reflect.TypeOf(a.state).Elem()).(string)
 		}
+	}
+	if err := checkByteKinds(); err != nil {
+		return nil, err
 	}
 	hints, err := g.checkHints()
 	if err != nil {

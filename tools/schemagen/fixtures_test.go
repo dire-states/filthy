@@ -13,6 +13,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/filecoin-project/go-address"
@@ -28,6 +29,7 @@ import (
 	block "github.com/ipfs/go-block-format"
 	"github.com/ipfs/go-cid"
 	cbornode "github.com/ipfs/go-ipld-cbor"
+	ma "github.com/multiformats/go-multiaddr"
 	cbg "github.com/whyrusleeping/cbor-gen"
 )
 
@@ -131,7 +133,47 @@ func TestFixtures(t *testing.T) {
 	ret := &batch.BatchReturn{SuccessCount: 5, FailCodes: []batch.FailCode{{Idx: 2, Code: exitcode.ErrIllegalArgument}}}
 	owner, _ := address.NewIDAddress(1234)
 	wd := &miner.WithdrawBalanceParams{AmountRequested: big.NewInt(1500000000000000000)}
+	// multiaddrs as go-multiaddr writes and prints them
+	peer := append([]byte{0x00, 0x24, 0x08, 0x01, 0x12, 0x20}, bytes.Repeat([]byte{0xb9}, 32)...)
+	pm, err := ma.NewMultiaddrBytes(append(append([]byte{0xa5, 0x03}, byte(len(peer))), peer...))
+	if err != nil {
+		t.Fatal(err)
+	}
+	peerStr := strings.TrimPrefix(pm.String(), "/p2p/")
+	var mas []map[string]any
+	var maBytes [][]byte
+	for _, s := range []string{
+		"/ip4/203.0.113.7/tcp/24001",
+		"/ip4/0.0.0.0/udp/0/quic-v1",
+		"/ip6/2001:db8::1/tcp/443",
+		"/ip6/::/udp/4001/quic-v1/webtransport/certhash/uEiDDq4_xNyDorZBH3TlGazyJdOWSwvo4PUo5YHFMrvDE8g",
+		"/ip6/fe80:0:0:1:0:0:0:2/tcp/1",
+		"/ip6/::ffff:1.2.3.4/tcp/1",
+		"/dns4/sp.example.com/tcp/443/wss",
+		"/dns/sp.example.com/tcp/80/http",
+		"/dnsaddr/example.com",
+		"/ip4/203.0.113.7/tcp/24001/p2p/" + peerStr,
+		"/ip4/1.2.3.4/tcp/1/tls/sni/example.com/ws",
+	} {
+		m, err := ma.NewMultiaddr(s)
+		if err != nil {
+			t.Fatal(s, err)
+		}
+		mas = append(mas, map[string]any{"hex": hex.EncodeToString(m.Bytes()), "str": m.String()})
+		maBytes = append(maBytes, m.Bytes())
+	}
+	fx["multiaddrs"] = mas
+
+	// a MinerInfo with a peer ID, two multiaddrs and one junk entry, as miners sometimes store
+	worker, _ := address.NewIDAddress(1235)
+	info := &miner.MinerInfo{
+		Owner: owner, Worker: worker, Beneficiary: owner,
+		PeerId:     peer,
+		Multiaddrs: [][]byte{maBytes[0], maBytes[6], {0xde, 0xad}},
+	}
+
 	fx["typed"] = []map[string]any{
+		{"ref": "miner.MinerInfo", "hex": cborHex(t, info), "expect": map[string]any{"PeerId": peerStr, "Multiaddrs.0": mas[0]["str"], "Multiaddrs.1": mas[6]["str"], "Multiaddrs.2": "0xdead"}},
 		{"ref": "miner.SubmitWindowedPoStParams", "hex": cborHex(t, post), "expect": map[string]any{"Deadline": 36, "ChainCommitEpoch": 6619442, "ChainCommitRand": "0x010203", "Partitions.0.Index": 1, "Partitions.0.Skipped": []uint64{0, 2}}},
 		{"ref": "batch.BatchReturn", "hex": cborHex(t, ret), "expect": map[string]any{"SuccessCount": 5, "FailCodes.0.Idx": 2, "FailCodes.0.Code": 16}},
 		{"ref": "miner.WithdrawBalanceParams", "hex": cborHex(t, wd), "expect": map[string]any{"AmountRequested": "1500000000000000000"}},

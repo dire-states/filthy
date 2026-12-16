@@ -30,9 +30,10 @@ Everything is decoded in the browser, so it also works when the page talks to Gl
 
 - **Message params and returns:** typed by the method's schema, with field names, addresses, FIL amounts and bitfields as ranges. Params use the node's `StateDecodeParams` first and fall back to local decoding. EVM calldata stays raw.
 - **Actor state:** every CID in a state tree knows what it points to. Clicking one opens a typed object (e.g. `MinerInfo`, `Deadline`) or a **collection**: an AMT or HAMT shown as a paged table, walked lazily node by node, with lookup by index or key. Examples are miner sectors and partitions, market proposals and escrow, power claims, the init address map, verifreg allocations (nested per client), datacap balances and multisig transactions.
+- **Peer IDs and multiaddrs** (miner info, `ChangePeerID`/`ChangeMultiaddrs`, `CreateMiner`) show as `12D3KooW…` and `/dns/…/tcp/443/wss`. A multiaddr the page can't read stays hex.
 - **Toggle:** every typed view can switch to the raw CBOR.
 
-The schemas come from `go-state-types` (actors v19, network version 29) and are generated into a marked block in `index.html`. Nothing is written by hand except the collection hints in `tools/schemagen/hints.go`. If the node runs another network version, the header shows ⚠ next to it. After an actors upgrade, bump the version in `tools/schemagen` and run:
+The schemas come from `go-state-types` (actors v19, network version 29) and are generated into a marked block in `index.html`. Nothing is written by hand except `tools/schemagen/hints.go`: the collection hints, and which `[]byte` fields hold a peer ID or multiaddrs (Go's `abi.PeerID` and `abi.Multiaddrs` are plain aliases, so reflection can't tell). If the node runs another network version, the header shows ⚠ next to it. After an actors upgrade, bump the version in `tools/schemagen` and run:
 
 ```sh
 make schemas    # regenerate the schema block in index.html

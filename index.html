@@ -324,8 +324,8 @@ types: {
   "miner.ApplyRewardParams": {"e":"t","f":[["Reward","bigint"],["Penalty","bigint"]]},
   "miner.BeneficiaryTerm": {"e":"t","f":[["Quota","bigint"],["UsedQuota","bigint"],["Expiration","int"]]},
   "miner.ChangeBeneficiaryParams": {"e":"t","f":[["NewBeneficiary","address"],["NewQuota","bigint"],["NewExpiration","int"]]},
-  "miner.ChangeMultiaddrsParams": {"e":"t","f":[["NewMultiaddrs",["list","bytes"]]]},
-  "miner.ChangePeerIDParams": {"e":"t","f":[["NewID","bytes"]]},
+  "miner.ChangeMultiaddrsParams": {"e":"t","f":[["NewMultiaddrs",["list","multiaddr"]]]},
+  "miner.ChangePeerIDParams": {"e":"t","f":[["NewID","peerid"]]},
   "miner.ChangeWorkerAddressParams": {"e":"t","f":[["NewWorker","address"],["NewControlAddrs",["list","address"]]]},
   "miner.CheckSectorProvenParams": {"e":"t","f":[["SectorNumber","uint"]]},
   "miner.CompactPartitionsParams": {"e":"t","f":[["Deadline","uint"],["Partitions","bitfield"]]},
@@ -349,10 +349,10 @@ types: {
   "miner.GetControlAddressesReturn": {"e":"t","f":[["Owner","address"],["Worker","address"],["ControlAddrs",["list","address"]]]},
   "miner.GetMultiAddrsReturn": {"e":"t","f":[["MultiAddrs","bytes"]]},
   "miner.GetOwnerReturn": {"e":"t","f":[["Owner","address"],["Proposed",["opt","address"]]]},
-  "miner.GetPeerIDReturn": {"e":"t","f":[["PeerId","bytes"]]},
+  "miner.GetPeerIDReturn": {"e":"t","f":[["PeerId","peerid"]]},
   "miner.InternalSectorSetupForPresealParams": {"e":"t","f":[["Sectors",["list","uint"]],["RewardSmoothed","smoothing.FilterEstimate"],["RewardBaselinePower","bigint"],["QualityAdjPowerSmoothed","smoothing.FilterEstimate"]]},
   "miner.MaxTerminationFeeParams": {"e":"t","f":[["Power","bigint"],["InitialPledge","bigint"]]},
-  "miner.MinerInfo": {"e":"t","f":[["Owner","address"],["Worker","address"],["ControlAddresses",["list","address"]],["PendingWorkerKey",["opt","miner.WorkerKeyChange"]],["PeerId","bytes"],["Multiaddrs",["list","bytes"]],["WindowPoStProofType","int"],["SectorSize","uint"],["WindowPoStPartitionSectors","uint"],["ConsensusFaultElapsed","int"],["PendingOwnerAddress",["opt","address"]],["Beneficiary","address"],["BeneficiaryTerm","miner.BeneficiaryTerm"],["PendingBeneficiaryTerm",["opt","miner.PendingBeneficiaryChange"]]]},
+  "miner.MinerInfo": {"e":"t","f":[["Owner","address"],["Worker","address"],["ControlAddresses",["list","address"]],["PendingWorkerKey",["opt","miner.WorkerKeyChange"]],["PeerId","peerid"],["Multiaddrs",["list","multiaddr"]],["WindowPoStProofType","int"],["SectorSize","uint"],["WindowPoStPartitionSectors","uint"],["ConsensusFaultElapsed","int"],["PendingOwnerAddress",["opt","address"]],["Beneficiary","address"],["BeneficiaryTerm","miner.BeneficiaryTerm"],["PendingBeneficiaryTerm",["opt","miner.PendingBeneficiaryChange"]]]},
   "miner.Partition": {"e":"t","f":[["Sectors","bitfield"],["Unproven","bitfield"],["Faults","bitfield"],["Recoveries","bitfield"],["Terminated","bitfield"],["ExpirationsEpochs","cid"],["EarlyTerminated","cid"],["LivePower","miner.PowerPair"],["UnprovenPower","miner.PowerPair"],["FaultyPower","miner.PowerPair"],["RecoveringPower","miner.PowerPair"]]},
   "miner.PendingBeneficiaryChange": {"e":"t","f":[["NewBeneficiary","address"],["NewQuota","bigint"],["NewExpiration","int"],["ApprovedByBeneficiary","bool"],["ApprovedByNominee","bool"]]},
   "miner.PieceActivationManifest": {"e":"t","f":[["CID","cid"],["Size","uint"],["VerifiedAllocationKey",["opt","miner.VerifiedAllocationKey"]],["Notify",["list","miner.DataActivationNotification"]]]},
@@ -416,12 +416,12 @@ types: {
   "paych.State": {"e":"t","f":[["From","address"],["To","address"],["ToSend","bigint"],["SettlingAt","int"],["MinSettleHeight","int"],["LaneStates","cid"]]},
   "paych.UpdateChannelStateParams": {"e":"t","f":[["Sv","paych.SignedVoucher"],["Secret","bytes"]]},
   "power.Claim": {"e":"t","f":[["WindowPoStProofType","int"],["RawBytePower","bigint"],["QualityAdjPower","bigint"]]},
-  "power.CreateMinerParams": {"e":"t","f":[["Owner","address"],["Worker","address"],["WindowPoStProofType","int"],["Peer","bytes"],["Multiaddrs",["list","bytes"]]]},
+  "power.CreateMinerParams": {"e":"t","f":[["Owner","address"],["Worker","address"],["WindowPoStProofType","int"],["Peer","peerid"],["Multiaddrs",["list","multiaddr"]]]},
   "power.CreateMinerReturn": {"e":"t","f":[["IDAddress","address"],["RobustAddress","address"]]},
   "power.CronEvent": {"e":"t","f":[["MinerAddr","address"],["CallbackPayload","bytes"]]},
   "power.CurrentTotalPowerReturn": {"e":"t","f":[["RawBytePower","bigint"],["QualityAdjPower","bigint"],["PledgeCollateral","bigint"],["QualityAdjPowerSmoothed","smoothing.FilterEstimate"],["RampStartEpoch","int"],["RampDurationEpochs","uint"]]},
   "power.EnrollCronEventParams": {"e":"t","f":[["EventEpoch","int"],["Payload","bytes"]]},
-  "power.MinerConstructorParams": {"e":"t","f":[["OwnerAddr","address"],["WorkerAddr","address"],["ControlAddrs",["list","address"]],["WindowPoStProofType","int"],["PeerId","bytes"],["Multiaddrs",["list","bytes"]]]},
+  "power.MinerConstructorParams": {"e":"t","f":[["OwnerAddr","address"],["WorkerAddr","address"],["ControlAddrs",["list","address"]],["WindowPoStProofType","int"],["PeerId","peerid"],["Multiaddrs",["list","multiaddr"]]]},
   "power.MinerRawPowerReturn": {"e":"t","f":[["RawBytePower","bigint"],["MeetsConsensusMinimum","bool"]]},
   "power.State": {"e":"t","f":[["TotalRawBytePower","bigint"],["TotalBytesCommitted","bigint"],["TotalQualityAdjPower","bigint"],["TotalQABytesCommitted","bigint"],["TotalPledgeCollateral","bigint"],["ThisEpochRawBytePower","bigint"],["ThisEpochQualityAdjPower","bigint"],["ThisEpochPledgeCollateral","bigint"],["ThisEpochQAPowerSmoothed","smoothing.FilterEstimate"],["MinerCount","int"],["MinerAboveMinPowerCount","int"],["RampStartEpoch","int"],["RampDurationEpochs","uint"],["CronEventQueue","cid"],["FirstCronEpoch","int"],["Claims","cid"],["ProofValidationBatch",["opt","cid"]]]},
   "power.UpdateClaimedPowerParams": {"e":"t","f":[["RawByteDelta","bigint"],["QualityAdjustedDelta","bigint"]]},
@@ -672,6 +672,67 @@ function base58(bytes) {
   return out;
 }
 
+// Binary multiaddr -> "/ip4/1.2.3.4/tcp/24001". Throws on anything it can't read, so callers can fall back to hex.
+// Value size per protocol code: bits for a fixed size, -1 for a varint length prefix, 0 for none.
+const MA = {
+  4: ["ip4", 32], 6: ["tcp", 16], 33: ["dccp", 16], 41: ["ip6", 128], 42: ["ip6zone", -1], 43: ["ipcidr", 8],
+  53: ["dns", -1], 54: ["dns4", -1], 55: ["dns6", -1], 56: ["dnsaddr", -1], 132: ["sctp", 16], 273: ["udp", 16],
+  280: ["webrtc-direct", 0], 281: ["webrtc", 0], 290: ["p2p-circuit", 0], 400: ["unix", -1], 421: ["p2p", -1],
+  443: ["https", 0], 448: ["tls", 0], 449: ["sni", -1], 454: ["noise", 0], 460: ["quic", 0], 461: ["quic-v1", 0],
+  465: ["webtransport", 0], 466: ["certhash", -1], 477: ["ws", 0], 478: ["wss", 0], 480: ["http", 0], 481: ["http-path", -1],
+};
+function ip6String(b) {
+  if (b.subarray(0, 10).every(x => !x) && b[10] === 0xff && b[11] === 0xff) return "::ffff:" + b.subarray(12).join(".");
+  const g = []; for (let i = 0; i < 16; i += 2) g.push((b[i] << 8) | b[i + 1]);
+  // Go's net.IP: the longest run of two or more zero groups (the first on a tie) becomes "::".
+  let best = -1, len = 0;
+  for (let i = 0; i < 8; i++) {
+    let j = i; while (j < 8 && g[j] === 0) j++;
+    if (j - i > len && j - i >= 2) { best = i; len = j - i; }
+    if (j > i) i = j - 1;
+  }
+  const h = a => a.map(x => x.toString(16)).join(":");
+  return best < 0 ? h(g) : h(g.slice(0, best)) + "::" + h(g.slice(best + len));
+}
+const b64url = b => btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+function multiaddrString(b) {
+  if (!b.length) throw new Error("empty multiaddr");
+  let p = 0, out = "";
+  while (p < b.length) {
+    const [code, q] = uvarint(b, p); p = q;
+    const proto = MA[Number(code)];
+    if (!proto) throw new Error(`unknown multiaddr protocol ${code}`);
+    const [name, bits] = proto;
+    let v;
+    if (bits > 0) { v = b.subarray(p, p + bits / 8); p += bits / 8; }
+    else if (bits < 0) { const [n, r] = uvarint(b, p); v = b.subarray(r, r + Number(n)); p = r + Number(n); }
+    if (v && p > b.length) throw new Error("truncated multiaddr");
+    out += "/" + name;
+    if (!v) continue;
+    const text = new TextDecoder("utf-8", { fatal: true });
+    switch (name) {
+      case "ip4": out += "/" + v.join("."); break;
+      case "ip6": out += "/" + ip6String(v); break;
+      case "tcp": case "udp": case "dccp": case "sctp": out += "/" + ((v[0] << 8) | v[1]); break;
+      case "ipcidr": out += "/" + v[0]; break;
+      case "p2p": out += "/" + base58(v); break;
+      case "certhash": out += "/u" + b64url(v); break;
+      case "unix": out += "/" + text.decode(v).replace(/^\//, ""); break;
+      case "http-path": out += "/" + encodeURIComponent(text.decode(v)); break;
+      default: {
+        const s = text.decode(v);
+        if (!s || s.includes("/")) throw new Error(`bad ${name} value`);
+        out += "/" + s;
+      }
+    }
+  }
+  return out;
+}
+// Multiaddr text, or hex when the bytes aren't a multiaddr this page can read (miners store all sorts).
+function multiaddrOrHex(b) {
+  try { return multiaddrString(b); } catch { return "0x" + hex(b); }
+}
+
 // Generic CBOR value -> plain JSON-able value (bytes as 0x hex).
 function jsonable(v) {
   if (v && v.$bytes) return "0x" + hex(v.$bytes);
@@ -711,6 +772,8 @@ function decodeRef(ref, v, prefix) {
     case "cid": if (!isLink(v)) throw expected("CID", v); return { "/": v["/"] };
     case "bitfield": return { $bitfield: rleDecode(bytesOf(v)) };
     case "bytes": return "0x" + hex(bytesOf(v));
+    case "peerid": { const b = bytesOf(v); return b.length ? base58(b) : ""; }
+    case "multiaddr": return multiaddrOrHex(bytesOf(v));
     case "int": case "uint":
       if (typeof v !== "number" && typeof v !== "bigint") throw expected(ref, v);
       return typeof v === "bigint" ? v.toString() : v;
@@ -857,7 +920,7 @@ function hamtKeyBytes(kind, s) {
 /* ---------------------------------------------------------------- node-side test hook */
 if (typeof window === "undefined") {
   module.exports = { blake2b, blake2b512, methodName, methodInfo, fil, cborDecode, cidString, base32, base32dec, rleCount, hex, bytesFmt,
-    addrFromBytes, addrToBytes, base58, bigFromBytes, rleDecode, bitfieldText, decodeTyped, annotate, refLabel, jsonable,
+    addrFromBytes, addrToBytes, base58, multiaddrString, multiaddrOrHex, bigFromBytes, rleDecode, bitfieldText, decodeTyped, annotate, refLabel, jsonable,
     amtOpen, amtEntries, amtGet, hamtEntries, hamtGet, hamtKeyString, hamtKeyBytes, SCHEMA };
 } else {
 /* ---------------------------------------------------------------- DOM / app */
@@ -1587,7 +1650,8 @@ function minerCard(addr, tsk) {
       if ((info.ControlAddresses || []).length) row("control", el("span", null, info.ControlAddresses.map(a => [addrLink(a), " "])));
       row("sector size", el("span", { class: "mono" }, bytesFmt(info.SectorSize)));
       row("window post", el("span", { class: "mono" }, `partition ${info.WindowPoStPartitionSectors} sectors · proof ${info.WindowPoStProofType}`));
-      if (info.PeerId) row("peer", el("span", { class: "mono" }, short(info.PeerId, 10, 8)));
+      if (info.PeerId) row("peer", el("span", { class: "mono", title: info.PeerId }, short(info.PeerId, 10, 8)));
+      if ((info.Multiaddrs || []).length) row("multiaddrs", el("span", { class: "mono" }, info.Multiaddrs.map((m, i) => [i ? el("br") : "", multiaddrOrHex(b64ToBytes(m))])));
     } else if (info) kv.append(errNote(info.$err, "info"));
     if (ok(pow)) {
       const pct = (a, b) => { try { const A = BigInt(a), B = BigInt(b); return B ? (Number(A * 1000000n / B) / 10000).toFixed(4) + "%" : "—"; } catch { return "—"; } };
@@ -1619,7 +1683,6 @@ function leaf(k, v) {
   else if (typeof v === "boolean") val = el("span", { class: "b" }, String(v));
   else if (typeof v === "number") val = el("span", { class: "n" }, String(v));
   else if (isAddr(v)) val = addrLink(v);
-  else if (k === "PeerId" && /^0x[0-9a-f]+$/.test(v)) val = el("span", { class: "s", title: v }, base58(b64ToBytes(btoa(v.slice(2).match(/../g).map(x => String.fromCharCode(parseInt(x, 16))).join("")))));
   else if (typeof v === "string") {
     val = el("span", { class: /^-?\d+$/.test(v) ? "n" : "s" }, /^-?\d+$/.test(v) ? v : JSON.stringify(v.length > 300 ? v.slice(0, 300) + "…" : v));
     if (k && FILKEY.test(k) && /^-?\d{6,}$/.test(v)) val = el("span", null, val, el("span", { class: "fil" }, fil(v, 6)));
